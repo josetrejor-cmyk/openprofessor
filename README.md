@@ -109,6 +109,14 @@ Each model call names its task (`feat: 'lesson'`, `'grading'`, …), which picks
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an issue first for anything large. Issues labelled [good first issue](https://github.com/josetrejor-cmyk/openprofessor/labels/good%20first%20issue) are a good place to start.
 
+## Questions, ideas and feedback
+
+- **Questions, ideas, or to show how you use it:** [GitHub Discussions](https://github.com/josetrejor-cmyk/openprofessor/discussions)
+- **Something broken:** [open an issue](https://github.com/josetrejor-cmyk/openprofessor/issues/new/choose)
+- **A security problem:** [report it privately](https://github.com/josetrejor-cmyk/openprofessor/security/advisories/new)
+
+Inside the app, **Send feedback** in the side menu leads to the same place.
+
 ## License
 
 Copyright (C) 2026 josetrejor-cmyk
@@ -125,6 +133,7 @@ Bundled libraries keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PA
 
 **OpenProfessor es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
 
+- **Preguntas, ideas y opiniones:** en [GitHub Discussions](https://github.com/josetrejor-cmyk/openprofessor/discussions), o con **Envía tu opinión** en el menú de la app.
 - **Pruébalo en línea:** <https://openprofessor.org/> (abre **Modelo** en el menú y conecta tu modelo).
 - **Para usarlo en tu computadora:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.

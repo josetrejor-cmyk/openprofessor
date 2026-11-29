@@ -1,11 +1,11 @@
-/* Sokra · providers.js — model connections used outside Claude.
+/* OpenProfessor · providers.js — model connections used outside Claude.
    Inside Claude the page uses the person's Claude account (claude.use('sample'), see llm.js) and nothing here runs.
    Outside Claude the person brings a model:
    - "anthropic": the Anthropic Messages API with their own API key, called straight from the browser.
    - "openai":    any server with an OpenAI-style /chat/completions endpoint: OpenAI, Google Gemini, OpenRouter, Groq,
                   Mistral, xAI, Together, DeepSeek, or a model on the person's computer (Ollama, LM Studio).
    Every hosted preset below was checked to accept calls from a web page (CORS) in November 2026.
-   Settings live in localStorage under sokra.prov and never leave the browser except to the address the person typed. */
+   Settings live in localStorage under openprofessor.prov and never leave the browser except to the address the person typed. */
 /* site: where the person gets a key. modern: the server wants max_completion_tokens and no temperature from the start.
    maxTok: the largest output that provider accepts for every model it serves. */
 const PRESETS={
@@ -31,11 +31,11 @@ const ANTH_EFFORT={quick:'low',default:'medium',complex:'high'};
 const ANTH_FALLBACK=/^claude-(opus-5-5|sonnet-5-5|opus-5|fable-5-[12])$/;
 
 const Providers={
- load(){try{const c=JSON.parse(localStorage.getItem('sokra.prov')||'null');if(c&&c.type)return c}catch(e){}
+ load(){try{const c=JSON.parse(localStorage.getItem('openprofessor.prov')||'null');if(c&&c.type)return c}catch(e){}
   /* a DeepSeek key saved by earlier versions becomes an OpenAI-compatible connection */
-  try{const k=localStorage.getItem('sokra.dskey');if(k){const c={type:'openai',preset:'deepseek',base:PRESETS.deepseek.base,key:k,model:'deepseek-chat',quick:''};this.save(c);localStorage.removeItem('sokra.dskey');return c}}catch(e){}
+  try{const k=localStorage.getItem('openprofessor.dskey');if(k){const c={type:'openai',preset:'deepseek',base:PRESETS.deepseek.base,key:k,model:'deepseek-chat',quick:''};this.save(c);localStorage.removeItem('openprofessor.dskey');return c}}catch(e){}
   return null},
- save(c){try{if(c)localStorage.setItem('sokra.prov',JSON.stringify(c));else localStorage.removeItem('sokra.prov')}catch(e){}},
+ save(c){try{if(c)localStorage.setItem('openprofessor.prov',JSON.stringify(c));else localStorage.removeItem('openprofessor.prov')}catch(e){}},
  ready(c){return!!(c&&(c.type==='anthropic'?c.key:c.type==='openai'?(c.base&&c.model):false))},
 
  /* one streamed call; resolves {text, model, tin, tout, exact, trunc} */

@@ -1,4 +1,4 @@
-/* Sokra · home.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · home.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= home ================= */
 let homeDraft='',homeExK=-1;
 let booted=false,LIB={courses:[],sessions:[],loaded:false},libQ='',libF='all',UI=null,libT=0;const pendingDel=new Set();
@@ -24,7 +24,7 @@ const items=libItems().filter(i=>!libQ||norm(i.title).includes(norm(libQ)));
 const row=i=>`<button class="ri ${cur===i.id?'on':''}" type="button" data-open="${i.kind}:${i.id}" ${cur===i.id?'aria-current="page"':''}>${ring(i.pct||0)}<span class="rx"><span class="rt">${esc(i.title)}</span><span class="rm">${i.klabel}, ${i.kind==='course'?t.mastered(i.pct):i.sub}</span></span></button>`;
 const es=LANG==='es';const groups=[[es?'Fijados':'Pinned',items.filter(i=>i.pin)],[t.paths,items.filter(i=>!i.pin&&i.kind==='course')],[t.sessions,items.filter(i=>!i.pin&&i.kind!=='course')]].filter(g=>g[1].length);
 el.innerHTML=items.length?groups.map(g=>`<div class="rg" role="presentation">${esc(g[0])}<b>${g[1].length}</b></div>`+g[1].map(row).join('')).join(''):`<p class="note" style="margin:8px">${LIB.loaded?(libQ?t.noMatch:t.libEmpty):''}</p>`;bindOpen(el);const on=$('.ri.on',el);if(on)on.scrollIntoView({block:'nearest'})}
-async function renderHome(){view='home';document.body.dataset.view='home';$('#mapB').hidden=true;document.title='Sokra';const t=T();
+async function renderHome(){view='home';document.body.dataset.view='home';$('#mapB').hidden=true;document.title='OpenProfessor';const t=T();
 const old=$('#goal');if(old)homeDraft=old.value;if(homeExK<0)homeExK=Math.floor(Math.random()*t.ex.length);const ex=t.ex[homeExK%t.ex.length];const focused=document.activeElement===old;
 app.innerHTML=`<section class="board"><h1>${t.h1}</h1>
 <div class="askbox"><textarea id="goal" rows="1" placeholder="${esc(ex)}" aria-label="${esc(t.h1)}"></textarea></div>
@@ -38,7 +38,7 @@ app.innerHTML=`<section class="board"><h1>${t.h1}</h1>
 const g=$('#goal');g.value=homeDraft;if(pendingMat&&!homeDraft)g.placeholder=t.matGoal;const grow=()=>{homeDraft=g.value;g.style.height='auto';g.style.height=g.scrollHeight+'px';$('#startB').disabled=!g.value.trim()&&!pendingMat};
 g.addEventListener('input',grow);g.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(g.value.trim()||pendingMat)start()}});
 $('#startB').onclick=start;$('#bk2').onclick=()=>{UI={k:'backup'};renderSheet()};$('#lg2').onclick=()=>{UI={k:'ledger'};renderSheet()};
-{const a=$('#adhdT');if(a)a.onchange=()=>{ADHD=a.checked;try{localStorage.setItem('sokra.adhd',ADHD?'1':'0')}catch(e){}}}$$('[data-mode]').forEach(b=>b.onclick=()=>{MODE=b.dataset.mode;try{localStorage.setItem('sokra.mode',MODE)}catch(e){}$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#proBox').hidden=MODE!=='pro';refreshEst()});
+{const a=$('#adhdT');if(a)a.onchange=()=>{ADHD=a.checked;try{localStorage.setItem('openprofessor.adhd',ADHD?'1':'0')}catch(e){}}}$$('[data-mode]').forEach(b=>b.onclick=()=>{MODE=b.dataset.mode;try{localStorage.setItem('openprofessor.mode',MODE)}catch(e){}$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#proBox').hidden=MODE!=='pro';refreshEst()});
 $('#att').onclick=()=>$('#file').click();Usage.load().then(refreshEst);refreshEst();renderMat();renderProv();grow();bar('',null);renderRail();renderLibrary();
 if(focused||matchMedia('(min-width:1024px)').matches)setTimeout(()=>{g.focus();const n=g.value.length;try{g.setSelectionRange(n,n)}catch(e){}},focused?0:60);
 if(!LIB.loaded)await refreshLib()}
@@ -62,8 +62,8 @@ const tm=setTimeout(run,6000);delRuns.set(i.id,()=>{clearTimeout(tm);run()});
 toast(t.deleted(i.title.length>32?i.title.slice(0,30)+'…':i.title),t.undo,()=>{clearTimeout(tm);delRuns.delete(i.id);pendingDel.delete(i.id);refreshLib()})}
 /* a delete still inside its undo window is carried out if the page closes, so it does not come back */
 const delRuns=new Map();addEventListener('pagehide',()=>{for(const f of[...delRuns.values()])f()});
-async function exportAll(){const[c,s]=await Promise.all([Store.list('course'),Store.list('session')]);const ids=[...new Set([...c,...s].map(o=>o.matId).filter(Boolean))];const m=(await Promise.all(ids.map(async id=>{const o=await Store.get(id);return o?{...o,id,kind:'material'}:null}))).filter(Boolean);return JSON.stringify({app:'sokra',v:1,exported:new Date().toISOString(),items:[...c,...s,...m,...(Ledger.doc&&Ledger.doc.items.length?[Ledger.doc]:[])]})}
-async function importAll(text){const d=JSON.parse(text);if(!d||!['sokra','mayeutica'].includes(d.app)||!Array.isArray(d.items))throw Error('format');let n=0;
+async function exportAll(){const[c,s]=await Promise.all([Store.list('course'),Store.list('session')]);const ids=[...new Set([...c,...s].map(o=>o.matId).filter(Boolean))];const m=(await Promise.all(ids.map(async id=>{const o=await Store.get(id);return o?{...o,id,kind:'material'}:null}))).filter(Boolean);return JSON.stringify({app:'openprofessor',v:1,exported:new Date().toISOString(),items:[...c,...s,...m,...(Ledger.doc&&Ledger.doc.items.length?[Ledger.doc]:[])]})}
+async function importAll(text){const d=JSON.parse(text);if(!d||!['openprofessor','sokra','mayeutica'].includes(d.app)||!Array.isArray(d.items))throw Error('format');let n=0;
 for(const o of d.items){if(!o||typeof o!=='object')continue;const id=o.id||o._id;if(o.kind==='ledger'&&Array.isArray(o.items)){await Ledger.merge(o.items);continue}if(!['course','session','material'].includes(o.kind))continue;if(o.kind==='material'&&!id)continue;if(!/^[csm][a-z0-9]{6,20}$/.test(String(id)))continue;await Store.put(String(id),o);if(o.kind!=='material'&&!(o.kind==='session'&&o.courseId))n++}
 await refreshLib();return n}
 function dotsHTML(s){return`<span class="dots">${(s.ideas||[]).map(i=>{const v=s.st&&s.st[i.id];return`<i class="${v?v.s:''}"></i>`}).join('')}</span>`}

@@ -1,4 +1,4 @@
-/* Sokra · material.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · material.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= your material: PDF / txt / md, parsed here ================= */
 let pdfReady=null;
 function loadPdf(){if(pdfReady)return pdfReady;pdfReady=new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';res(pdfjsLib)}catch(e){rej(e)}};s.onerror=()=>rej(Error('pdf.js'));document.head.appendChild(s)});return pdfReady}

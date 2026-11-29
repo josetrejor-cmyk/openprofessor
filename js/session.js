@@ -1,4 +1,4 @@
-/* Sokra · session.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · session.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= quick session lifecycle ================= */
 function newSession(goal,extra={}){return{id:'s'+rid(),kind:'session',v:3,ul:LANG,goal,title:'',scope:'',readings:[],ideas:[],pending:[],audit:null,st:{},order:[],pos:0,cards:{},cur:null,sheet:null,done:false,revisit:[],confusions:[],created:Date.now(),matId:null,...extra}}
 async function start(){const g=$('#goal').value.trim();if(!g&&!pendingMat)return;if(!LLM.provider){toast(T().connectFirst);UI={k:'model'};renderSheet();return}

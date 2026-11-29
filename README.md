@@ -1,10 +1,12 @@
-# Sokra
+<img src="logo.svg" width="72" height="72" alt="">
+
+# OpenProfessor
 
 **A Socratic tutor that turns any subject into a path and makes you prove each idea.**
 
-Type what you want to learn, or attach your own notes. Sokra maps the ideas you cannot skip, teaches each one in short steps on a chalkboard, and then asks you to apply it to a new case without help. An idea counts as learned only when you do that. Reading it does not count.
+Type what you want to learn, or attach your own notes. OpenProfessor maps the ideas you cannot skip, teaches each one in short steps on a chalkboard, and then asks you to apply it to a new case without help. An idea counts as learned only when you do that. Reading it does not count.
 
-**Try it now: <https://josetrejor-cmyk.github.io/sokra/>** (open **Model** in the menu and connect your own model).
+**Try it now: <https://josetrejor-cmyk.github.io/openprofessor/>** (open **Model** in the menu and connect your own model).
 
 *En español: [ver abajo](#en-español).*
 
@@ -18,11 +20,11 @@ Type what you want to learn, or attach your own notes. Sokra maps the ideas you 
 - **Visuals, not decoration.** Charts, tables, flows, decision trees and small calculators with sliders, chosen by the tutor only when they help.
 - **Audio lessons.** A spoken version of each lesson, read by your browser.
 - **Easier-to-read mode** (ADHD-friendly), **English and Spanish**, light and dark themes, keyboard shortcuts.
-- **No server, no account.** Sokra is a static page. Your progress stays in your browser (or in your Claude account when it runs inside Claude). Backups are one JSON file.
+- **No server, no account.** OpenProfessor is a static page. Your progress stays in your browser (or in your Claude account when it runs inside Claude). Backups are one JSON file.
 
 ## Run it
 
-Sokra is plain HTML, CSS and JavaScript with no build step. Serve the folder with any static server:
+OpenProfessor is plain HTML, CSS and JavaScript with no build step. Serve the folder with any static server:
 
 ```
 python -m http.server 8000
@@ -34,26 +36,26 @@ To publish it, put the folder on GitHub Pages, Netlify, Cloudflare Pages or any 
 
 ## Connect a model
 
-Open **Model** in the left menu. Sokra works with:
+Open **Model** in the left menu. OpenProfessor works with:
 
 | Option | What you need | Notes |
 |---|---|---|
 | **Anthropic API** | A key from [console.anthropic.com](https://console.anthropic.com) | Each task gets the model it needs: Claude Haiku 5.5 to grade, Claude Sonnet 5.5 to teach, Claude Opus 5.5 for Pro plans. |
-| **OpenAI** | A key from [platform.openai.com](https://platform.openai.com) | Newer reasoning models are handled: Sokra sends `max_completion_tokens` and no `temperature`. |
+| **OpenAI** | A key from [platform.openai.com](https://platform.openai.com) | Newer reasoning models are handled: OpenProfessor sends `max_completion_tokens` and no `temperature`. |
 | **Google Gemini** | A key from [aistudio.google.com](https://aistudio.google.com) | Uses Gemini's OpenAI-compatible endpoint. |
 | **OpenRouter** | A key from [openrouter.ai](https://openrouter.ai) | One key for hundreds of models from many labs. |
 | **Groq**, **Mistral**, **xAI**, **Together**, **DeepSeek** | A key from each provider's console (linked in the panel) | One button each in the panel. |
-| **Ollama** (local, free) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts Sokra's prompts without warning. |
+| **Ollama** (local, free) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts OpenProfessor's prompts without warning. |
 | **LM Studio** (local, free) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
 | **Any other OpenAI-compatible server** | Its address, a model id and usually a key | It must stream `/chat/completions` and accept calls from web pages (CORS). |
 
-In November 2026 every hosted provider above answered a browser preflight from the demo's address, so they work from the online demo as well as locally. **Load the list of models** in the panel asks the server which chat models it offers, so you do not have to know the exact names. If a server rejects a parameter (`max_tokens`, `temperature`, or an output limit that is too high), Sokra retries once without it and remembers that for the rest of the visit. Switching providers in the panel keeps each provider's key and models separate.
+In November 2026 every hosted provider above answered a browser preflight from the demo's address, so they work from the online demo as well as locally. **Load the list of models** in the panel asks the server which chat models it offers, so you do not have to know the exact names. If a server rejects a parameter (`max_tokens`, `temperature`, or an output limit that is too high), OpenProfessor retries once without it and remembers that for the rest of the visit. Switching providers in the panel keeps each provider's key and models separate.
 
-Like inside Claude, Sokra uses **three model levels**, and the Model panel lets you pick one model for each: **Quick** for instant responses and grading, **Standard** for lessons and explanations, **Maximum** for Pro paths, plan audits and mock exams. With the Anthropic API they default to Haiku 5.5, Sonnet 5.5 and Opus 5.5; with other servers, empty levels use the standard model. **Model usage** still lets you trade quality for cost across all tasks.
+Like inside Claude, OpenProfessor uses **three model levels**, and the Model panel lets you pick one model for each: **Quick** for instant responses and grading, **Standard** for lessons and explanations, **Maximum** for Pro paths, plan audits and mock exams. With the Anthropic API they default to Haiku 5.5, Sonnet 5.5 and Opus 5.5; with other servers, empty levels use the standard model. **Model usage** still lets you trade quality for cost across all tasks.
 
 Bigger models give better lessons and fairer grading. For local use, a model with strong instruction following and reliable JSON output works best; reasoning models are fine (their `<think>` text is hidden).
 
-**Inside Claude** (published as a Claude artifact), Sokra uses the viewer's Claude account automatically and saves progress to it. Nothing needs to be set up.
+**Inside Claude** (published as a Claude artifact), OpenProfessor uses the viewer's Claude account automatically and saves progress to it. Nothing needs to be set up.
 
 ### Privacy
 
@@ -65,9 +67,11 @@ Bigger models give better lessons and fairer grading. For local use, a model wit
 
 ```
 index.html          the page shell
-css/sokra.css       all styles (design tokens, layout, components)
+logo.svg            the mark: an open "O" in chalk on the slate board
+css/openprofessor.css
+                    all styles (design tokens, layout, components)
 js/                 the app, as classic scripts loaded in order by index.html
-  migrate.js        one-time move of data saved under the old "may." names
+  migrate.js        one-time move of data saved under earlier names ("may.", "sokra.")
   i18n.js           every interface string, English and Spanish
   util.js           escaping, Markdown, math (KaTeX) and a safe formula evaluator
   store.js          saving: your Claude account or this browser
@@ -83,16 +87,16 @@ js/                 the app, as classic scripts loaded in order by index.html
   audio.js, wayfinding.js, boot.js
                     screens, navigation and start-up
 lib/                KaTeX and pdf.js (see THIRD_PARTY_NOTICES.md)
-dev/                tools for working on Sokra without a real model
+dev/                tools for working on OpenProfessor without a real model
 ```
 
 The scripts share one global scope on purpose, so there is nothing to build. Load order matters and lives in `index.html`.
 
-## Working on Sokra
+## Working on OpenProfessor
 
 You can click through every screen without an API key:
 
-- **Fake model in the page:** open the browser console on Sokra and run `await import('./dev/mock-model.js')`.
+- **Fake model in the page:** open the browser console on OpenProfessor and run `await import('./dev/mock-model.js')`.
 - **Fake model server** (tests the real streaming code for both APIs): `node dev/mock-server.mjs`, then in **Model** choose *OpenAI-compatible* with address `http://localhost:8790/v1`, or *Anthropic API* with key `test-key` and the advanced address `http://localhost:8790`.
 
 Each model call names its task (`feat: 'lesson'`, `'grading'`, …), which picks the model tier and labels the usage ledger. New prompts go in `js/prompts.js`; new interface text goes in both languages in `js/i18n.js`.
@@ -107,11 +111,11 @@ Contributions are welcome: open an issue first for anything large.
 
 ## En español
 
-**Sokra es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
+**OpenProfessor es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
 
-- **Pruébalo en línea:** <https://josetrejor-cmyk.github.io/sokra/> (abre **Modelo** en el menú y conecta tu modelo).
+- **Pruébalo en línea:** <https://josetrejor-cmyk.github.io/openprofessor/> (abre **Modelo** en el menú y conecta tu modelo).
 - **Para usarlo en tu computadora:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
 - **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.
 - **Ollama:** inícialo con `OLLAMA_ORIGINS` igual a la dirección de la página y `OLLAMA_CONTEXT_LENGTH=16384` o más.
-- **Para contribuir:** lee la sección *Working on Sokra*; los textos de la interfaz van en los dos idiomas en `js/i18n.js`.
+- **Para contribuir:** lee la sección *Working on OpenProfessor*; los textos de la interfaz van en los dos idiomas en `js/i18n.js`.

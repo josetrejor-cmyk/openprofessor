@@ -1,7 +1,7 @@
-/* Sokra · render.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · render.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= rendering ================= */
 function render(){applyLang();renderSheet();if(view==='home'||(!S&&!C))return renderHome();document.body.dataset.view=view;renderRail();if(view==='course')return renderCourse();if(!S)return renderHome();
-$('#mapB').hidden=!S.ideas.length;document.title=(S.title||'')+' · Sokra';if(busy&&(busy.k==='compile'||busy.k==='repair'))return renderCompile();if(S.done)return renderSummary();renderIdea()}
+$('#mapB').hidden=!S.ideas.length;document.title=(S.title||'')+' · OpenProfessor';if(busy&&(busy.k==='compile'||busy.k==='repair'))return renderCompile();if(S.done)return renderSummary();renderIdea()}
 function crumb(){if(!S||!S.courseId||!C)return'';return`<button class="crumb" type="button" id="toPath">${esc(C.title||T().path)}</button> · `}
 function bindCrumb(){const b=$('#toPath');if(b)b.onclick=()=>{flush();const id=S.courseId;S=null;openCourse(id)}}
 function mapHTML(){return`<nav class="map" data-title="${esc(T().ledger)}">${S.ideas.map(i=>`<button class="node ${stOf(i.id)} ${i.kind} ${S.cur&&S.cur.id===i.id?'cur':''}" type="button" data-m title="${esc(i.label)}"><i></i><span>${richI(i.label)}</span></button>`).join('')}</nav>`}

@@ -1,4 +1,4 @@
-// Sokra dev helper: a local server that speaks both model APIs Sokra supports, with fixed answers.
+// OpenProfessor dev helper: a local server that speaks both model APIs OpenProfessor supports, with fixed answers.
 // Lets you test the Model panel and streaming without a key or a GPU:
 //   node dev/mock-server.mjs            -> http://localhost:8790
 //   Anthropic API:      key "test-key", Advanced address http://localhost:8790
@@ -55,7 +55,7 @@ http.createServer(async (req, res) => {
     const prompt = json.messages[0].content; const text = /single word OK/.test(prompt) ? 'OK' : respond(prompt);
     res.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
     const send = d => res.write(`data: ${JSON.stringify(d)}\n\n`);
-    // a local reasoning model writes its thinking inline; Sokra must hide it
+    // a local reasoning model writes its thinking inline; OpenProfessor must hide it
     for (const c of chunks('<think>Let me plan {"t":"idea","label":"leak"} carefully.</think>\n', 9)) { await wait(2); send({ model: json.model, choices: [{ index: 0, delta: { content: c } }] }); }
     for (const c of chunks(text, 33)) { await wait(3); send({ model: json.model, choices: [{ index: 0, delta: { content: c } }] }); }
     send({ model: json.model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: Math.ceil(prompt.length / 4), completion_tokens: Math.ceil(text.length / 4) } });
@@ -63,4 +63,4 @@ http.createServer(async (req, res) => {
     return res.end();
   }
   res.writeHead(404, cors); res.end();
-}).listen(PORT, () => console.log(`Sokra mock model server on http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`OpenProfessor mock model server on http://localhost:${PORT}`));

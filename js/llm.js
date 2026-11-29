@@ -1,10 +1,10 @@
-/* Sokra · llm.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · llm.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= model calls, with a usage ledger ================= */
 /* every call names its task (feat): it picks the model tier and labels the usage ledger */
 const EST={map:[1200,700],lesson:[3800,1700],grading:[700,120],teach:[1500,700],why:[600,550],blueprint:[900,6500],path:[3500,5000],audit:[3500,900],review:[700,1100],exam:[1200,1600],lab:[1400,1600],mock:[2200,4500],audio:[3200,1700],other:[800,500]};
 const tok=n=>Math.max(1,Math.round(n/4));
 const QPROF={auto:null,save:{map:'quick',lesson:'quick',grading:'quick',teach:'quick',why:'quick',review:'quick',exam:'quick',lab:'quick',mock:'default',blueprint:'default',path:'default',audit:'quick'},max:'complex'};
-function getPref(){try{return{q:localStorage.getItem('sokra.q')||'auto',model:localStorage.getItem('sokra.model')||''}}catch(e){return{q:'auto',model:''}}}
+function getPref(){try{return{q:localStorage.getItem('openprofessor.q')||'auto',model:localStorage.getItem('openprofessor.model')||''}}catch(e){return{q:'auto',model:''}}}
 function tierFor(f,req){const p=getPref().q;if(p==='max')return'complex';const m=QPROF[p];return(m&&m[f])||req||'default'}
 const Usage={doc:null,ready:null,t:0,
  async load(){if(this.doc)return this.doc;if(!this.ready)this.ready=(async()=>{const d=await Store.get('usage').catch(()=>null);this.doc=d&&d.kind==='usage'?d:{id:'usage',kind:'usage',log:[],feat:{},days:{},tiers:{}};return this.doc})();return this.ready},
@@ -51,8 +51,8 @@ function usageHTML(){const t=T(),d=Usage.doc||{log:[],feat:{},days:{},tiers:{}};
  <h4>${t.uQuality}</h4><div class="opts" role="group">${['auto','save','max'].map(k=>`<button class="opt" type="button" data-qp="${k}" aria-pressed="${pref.q===k}"><span class="optx"><b>${t.qp[k][0]}</b><span class="note">${t.qp[k][1]}</span></span></button>`).join('')}</div>
  <label class="note" for="mdl">${t.uModelL}</label><div class="row"><input class="field" id="mdl" value="${esc(pref.model)}" placeholder="claude-sonnet-5-5" autocomplete="off" spellcheck="false" style="flex:1 1 220px"><button class="ghost" id="mdlSave" type="button">${t.save}</button></div>
  <p class="note" style="margin-top:16px">${LLM.provider==='anthropic'?t.uNoteA:LLM.provider==='openai'?t.uNoteO:t.uNote}</p>`}
-function bindUsage(){$$('[data-qp]',sheet).forEach(b=>b.onclick=()=>{try{localStorage.setItem('sokra.q',b.dataset.qp)}catch(e){}renderSheet();refreshEst()});
- const s=$('#mdlSave',sheet);if(s)s.onclick=()=>{try{localStorage.setItem('sokra.model',$('#mdl').value.trim())}catch(e){}toast(T().saved);renderSheet()}}
+function bindUsage(){$$('[data-qp]',sheet).forEach(b=>b.onclick=()=>{try{localStorage.setItem('openprofessor.q',b.dataset.qp)}catch(e){}renderSheet();refreshEst()});
+ const s=$('#mdlSave',sheet);if(s)s.onclick=()=>{try{localStorage.setItem('openprofessor.model',$('#mdl').value.trim())}catch(e){}toast(T().saved);renderSheet()}}
 function refreshEst(){const el=$('#estLine');if(el)el.textContent=planEstimate(MODE)}
 
 function parseLoose(t){return deepPlain(parseLoose0(t))}

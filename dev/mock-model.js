@@ -1,6 +1,6 @@
-/* Sokra dev helper: a fake model that answers every kind of request with fixed, valid output.
+/* OpenProfessor dev helper: a fake model that answers every kind of request with fixed, valid output.
    Use it to click through the whole app without an API key:
-     open the browser console on Sokra and run   await import('./dev/mock-model.js')
+     open the browser console on OpenProfessor and run   await import('./dev/mock-model.js')
    It never sends anything over the network. */
 const CANNED = {
   map: [
@@ -44,8 +44,8 @@ export async function sample(prompt, opt = {}) {
   }
   return {text, modelTierApplied: opt.modelTier, modelApplied: 'mock'};
 }
-if (typeof window !== 'undefined' && !globalThis.SOKRA_MOCK_NO_CONNECT) {
-  const app = window.__sokra || window.__may;
+if (typeof window !== 'undefined' && !globalThis.OPENPROFESSOR_MOCK_NO_CONNECT) {
+  const app = window.__openprofessor || window.__may;
   app.LLM.sample = sample; app.LLM.provider = 'claude';
-  console.info('Sokra: mock model connected. Nothing is sent over the network.');
+  console.info('OpenProfessor: mock model connected. Nothing is sent over the network.');
 }

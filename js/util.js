@@ -1,4 +1,4 @@
-/* Sokra · util.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · util.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= utilities ================= */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

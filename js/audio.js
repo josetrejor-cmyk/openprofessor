@@ -1,6 +1,6 @@
-/* Sokra · audio.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · audio.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= audio lessons ================= */
-const AUD={gen:null,playing:false,paused:false,line:-1,id:null,rate:(()=>{try{return+localStorage.getItem('sokra.arate')||1}catch(e){return 1}})(),err:null,errId:null,tok:0,heard:false,wd:0};let TTSP=null,TTSE=null;
+const AUD={gen:null,playing:false,paused:false,line:-1,id:null,rate:(()=>{try{return+localStorage.getItem('openprofessor.arate')||1}catch(e){return 1}})(),err:null,errId:null,tok:0,heard:false,wd:0};let TTSP=null,TTSE=null;
 function webTts(){const ss=window.speechSynthesis;if(!ss||typeof SpeechSynthesisUtterance==='undefined')return null;let stopped=false;
  return{web:true,speak(lines){return new Promise((res,rej)=>{stopped=false;if(ss.speaking||ss.pending)ss.cancel();try{ss.resume()}catch(e){}let i=0;const next=()=>{if(stopped)return rej({code:'stopped'});if(i>=lines.length)return res();const L=lines[i];const u=new SpeechSynthesisUtterance(L.text);u.lang=L.language==='es'?'es-MX':'en-US';u.rate=L.rate||1;u.onstart=()=>{AUD.line=i;audMark()};u.onend=()=>{i++;next()};u.onerror=e=>rej({code:(e&&(e.error==='canceled'||e.error==='interrupted'))?'stopped':'error'});ss.speak(u)};next()})},
  pause(){ss.pause();AUD.paused=true;audRefresh()},resume(){ss.resume();AUD.paused=false;audRefresh()},stop(){stopped=true;ss.cancel()},setRate(){}}}
@@ -85,5 +85,5 @@ function audioHTML(id){const t=T(),d=(S.audio||{})[id],it=idea(id);let h=`<p cla
 <div class="row"><button class="lnk" id="audRegen" type="button">${t.audRegen}</button></div>`;return h}
 function bindAudio(x){const id=x.id;const g=$('#audGen',sheet);if(g)g.onclick=()=>genAudio(id);const p=$('#audPlay',sheet);if(p)p.onclick=()=>audToggle(id);const s=$('#audStop',sheet);if(s)s.onclick=audStop;
  const rg=$('#audRegen',sheet);if(rg)rg.onclick=()=>{audStop();if(S.audio)delete S.audio[id];save(S,true);genAudio(id)};
- $$('[data-rate]',sheet).forEach(b=>b.onclick=async()=>{AUD.rate=+b.dataset.rate;try{localStorage.setItem('sokra.arate',AUD.rate)}catch(e){}const t=await getTts();if(t&&AUD.playing&&t.setRate)t.setRate(AUD.rate);renderSheet()});
+ $$('[data-rate]',sheet).forEach(b=>b.onclick=async()=>{AUD.rate=+b.dataset.rate;try{localStorage.setItem('openprofessor.arate',AUD.rate)}catch(e){}const t=await getTts();if(t&&AUD.playing&&t.setRate)t.setRate(AUD.rate);renderSheet()});
  if(p)getTts().then(t=>{if(t)return;p.hidden=true;const r=$('#audRate',sheet);if(r)r.hidden=true;if(!$('#audNv',sheet))sheet.insertAdjacentHTML('beforeend',`<p class="note" id="audNv">${T().audNoVoice}</p>`)})}

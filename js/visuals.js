@@ -1,4 +1,4 @@
-/* Sokra · visuals.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · visuals.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= normalizers ================= */
 function normQ(q){if(!q||!q.prompt)return null;const o={prompt:str(q.prompt,900),kind:q.kind==='choice'?'choice':'open',options:Array.isArray(q.options)?q.options.map(x=>str(x,300)).filter(Boolean).slice(0,5):[],correct:Number.isInteger(+q.correct)?+q.correct:-1,answer:str(q.answer,900),misconceptions:Array.isArray(q.misconceptions)?q.misconceptions.map(x=>str(x,200)).slice(0,4):[]};
 if(o.kind==='choice'&&(o.options.length<2||o.correct<0||o.correct>=o.options.length)){o.kind='open';o.options=[]}const vf=verifyFigs(q.figures);if(vf){o.figures=vf.figs;o.vstate=vf.state}return o}

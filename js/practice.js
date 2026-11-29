@@ -1,4 +1,4 @@
-/* Sokra · practice.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · practice.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= verification + guided practice ================= */
 const close=(a,b)=>isFinite(a)&&isFinite(b)&&Math.abs(a-b)<=Math.max(Math.abs(b)*0.005,0.011);
 const evalArith=s=>{try{return compileExpr(String(s||'').replace(/,/g,''),[])({})}catch(e){return NaN}};

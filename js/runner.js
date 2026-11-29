@@ -1,4 +1,4 @@
-/* Sokra · runner.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · runner.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ----- review, level exam, case lab, mock board exam: one runner ----- */
 async function startReview(){const items=dueOf(C).slice(0,6).map(([k,v])=>({key:k,...v}));if(!items.length)return;busy={k:'gen'};renderCourse();
 try{const r=await LLM.json(pReview(C,items),{feat:'review',tier:'default'});const qs=items.map((x,i)=>({key:x.key,label:x.label,mod:x.mod,q:normQ((r.items||[])[i])})).filter(x=>x.q);const all0=qs.length;for(let z=qs.length-1;z>=0;z--)if(qs[z].q.vstate==='bad')qs.splice(z,1);const dropped=all0-qs.length;if(!qs.length)throw{code:'invalid_json'};

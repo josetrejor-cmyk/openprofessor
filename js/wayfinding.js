@@ -1,4 +1,4 @@
-/* Sokra · wayfinding.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · wayfinding.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= wayfinding ================= */
 {const ctxEl=$('#ctx'),tprog=$('#tprog'),mainEl=$('#app');let lastKey='',raf=0;
 const plain=x=>String(x||'').replace(/\$+/g,'').replace(/\s+/g,' ').trim();

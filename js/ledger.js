@@ -1,4 +1,4 @@
-/* Sokra · ledger.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · ledger.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= misconception ledger: why each answer missed, kept across sessions ================= */
 const LTYPES=['model','prereq','slip','reading'];
 const Ledger={doc:null,ready:null,t:0,

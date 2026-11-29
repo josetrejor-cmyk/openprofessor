@@ -1,6 +1,6 @@
-/* Sokra · state.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · state.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= state ================= */
-let S=null,C=null,MAT=null,busy=null,view='home',pendingMat=null,MODE=(()=>{try{return localStorage.getItem('sokra.mode')||'route'}catch(e){return'route'}})(),ADHD=(()=>{try{return localStorage.getItem('sokra.adhd')==='1'}catch(e){return false}})();
+let S=null,C=null,MAT=null,busy=null,view='home',pendingMat=null,MODE=(()=>{try{return localStorage.getItem('openprofessor.mode')||'route'}catch(e){return'route'}})(),ADHD=(()=>{try{return localStorage.getItem('openprofessor.adhd')==='1'}catch(e){return false}})();
 const inflight={};
 const idea=id=>S.ideas.find(x=>x.id===id);
 const stOf=id=>{const v=S.st[id];if(!v)return'pending';if(v.s==='mastered'&&Date.now()-v.ts>3*DAY)return'reconfirm';return v.s};

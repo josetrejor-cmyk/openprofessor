@@ -1,4 +1,4 @@
-/* Sokra · course.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · course.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= full path (curriculum) ================= */
 const LADDER=[1,3,7,16,35,90];
 const coursePct=c=>c.modules&&c.modules.length?Math.round(100*c.modules.reduce((a,m)=>a+(m.mastery||0),0)/c.modules.length):0;
@@ -80,7 +80,7 @@ const ms=s.ideas.filter(i=>s.st[i.id]?.s==='mastered');m.sess=s.ideas.length?ms.
 m.status=s.pending.length?'partial':(c.pro&&!(m.lab&&m.lab.score>=70)?'lab':'done');m.weak=null;
 c.srs=c.srs||{};ms.forEach(i=>{c.srs[s.id+'~'+i.id]={label:i.label,mod:m.id,due:Date.now()+DAY,step:0}});C=c;await save(c,true)}
 const compDone=()=>{const busyK=busy&&['curr','curaudit','bp','pc','cov'].includes(busy.k);return busyK};
-function renderCourse(){if(view!=='course'||!C)return;$('#mapB').hidden=true;const t=T();document.title=(C.title||t.path)+' · Sokra';if(C.run)return renderRun();
+function renderCourse(){if(view!=='course'||!C)return;$('#mapB').hidden=true;const t=T();document.title=(C.title||t.path)+' · OpenProfessor';if(C.run)return renderRun();
 const comp=compDone();const nx=!comp&&C.modules.length?nextModule():null;const due=dueOf(C);
 let h=`<p class="kick">${C.pro?'<span class="tag prereq">Pro</span> ':''}${C.adhd?`<span class="tag ok">${t.easyTag}</span> `:''}${comp?t.designing:t.path}${C.modules.length?' · '+t.modules(C.modules.length):''}${C.pro&&C.comps.length?' · '+t.compsT(C.comps.length):''}${!comp&&C.modules.length?' · '+t.mastered(coursePct(C)):''}</p><h2 class="idea">${esc(C.title||C.goal)}</h2>${C.target?`<div class="prose"><p>${esc(C.target)}</p></div>`:''}`;
 if(!comp&&C.modules.length)h+=`<div class="meter"><i style="width:${coursePct(C)}%"></i></div>`;

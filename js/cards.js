@@ -1,4 +1,4 @@
-/* Sokra · cards.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · cards.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 function beatsFrom(body){const ss=String(body||'').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).filter(Boolean);const out=[];let cur='';
 for(const x of ss){if(cur&&(cur+' '+x).split(' ').length>38){out.push({text:cur});cur=x}else cur=cur?cur+' '+x:x}if(cur)out.push({text:cur});return out}
 function ensureBeats(card){if(!card.beats||!card.beats.length)card.beats=beatsFrom(card.body);if(!card.beats.length)card.beats=[{text:card.title||''}];return card}

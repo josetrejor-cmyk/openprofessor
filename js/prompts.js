@@ -1,4 +1,4 @@
-/* Sokra · prompts.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · prompts.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= prompts (English instructions, output in the chosen language) ================= */
 const ideaList=s=>s.ideas.map((x,i)=>`${i+1}. ${x.label} [${x.kind}]`).join('\n');
 function pCompile(s,pages){return`You are the engine of a Socratic learning app. The learner wrote what they want to learn:

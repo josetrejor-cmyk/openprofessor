@@ -1,6 +1,6 @@
 # Third-party notices
 
-Sokra bundles these libraries in `lib/`. Each keeps its own license.
+OpenProfessor bundles these libraries in `lib/`. Each keeps its own license.
 
 | Library | Version | Files | License |
 |---|---|---|---|

@@ -1,14 +1,14 @@
-/* Sokra · shell.js — part of the app; loaded as a classic script, in the order listed in index.html. */
+/* OpenProfessor · shell.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= bar, language, sheet ================= */
 const app=$('#app'),pri=$('#pri'),sec=$('#sec'),sheet=$('#sheet'),shade=$('#shade');let priFn=null;
 function bar(label,fn,secs=[],dis=false){$('#bar').hidden=!label;pri.textContent=label||'';pri.disabled=dis;priFn=fn;sec.innerHTML=secs.map((s,i)=>`<button class="lnk ${s[2]||''}" data-i="${i}" type="button">${esc(s[0])}</button>`).join('');sec._f=secs.map(s=>s[1])}
 pri.onclick=()=>priFn&&!pri.disabled&&priFn();
 sec.onclick=e=>{const b=e.target.closest('button');if(b)sec._f[+b.dataset.i]()};
-let THEME=(()=>{try{const v=localStorage.getItem('sokra.theme');if(v==='light'||v==='dark')return v}catch(e){}return'auto'})();
+let THEME=(()=>{try{const v=localStorage.getItem('openprofessor.theme');if(v==='light'||v==='dark')return v}catch(e){}return'auto'})();
 function applyTheme(){const r=document.documentElement;if(THEME==='auto')r.removeAttribute('data-scheme');else r.setAttribute('data-scheme',THEME);const t=T();$('#themeSw').setAttribute('aria-label',t.thT);$$('[data-th]').forEach(b=>{const l={auto:t.thAuto,light:t.thLight,dark:t.thDark}[b.dataset.th];b.setAttribute('aria-pressed',String(b.dataset.th===THEME));b.setAttribute('aria-label',l);b.title=l})}
-$$('[data-th]').forEach(b=>b.onclick=()=>{THEME=b.dataset.th;try{localStorage.setItem('sokra.theme',THEME)}catch(e){}applyTheme()});
+$$('[data-th]').forEach(b=>b.onclick=()=>{THEME=b.dataset.th;try{localStorage.setItem('openprofessor.theme',THEME)}catch(e){}applyTheme()});
 function applyLang(){applyTheme();document.documentElement.lang=LANG;$('.skip').textContent=T().skip;$$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));const t=T();$('#mapB').textContent=t.progress;$('#newB').innerHTML=esc(t.newB)+'<kbd aria-hidden="true">N</kbd>';$('#libSearch').placeholder=t.search;$('#libSearch').setAttribute('aria-label',t.search);$('#menuB').setAttribute('aria-label',t.menu);$('#bkB').innerHTML=ic('clip')+esc(t.backup);$('#usB').innerHTML=ic('more')+esc(t.usageB);$('#mdB').innerHTML=ic('plug')+esc(t.mdB);lgLabel();$('#railNote').textContent=Store.mode==='db'?t.savedDb:t.savedLocal}
-$$('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('sokra.lang',LANG)}catch(e){}applyLang();render()});
+$$('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;try{localStorage.setItem('openprofessor.lang',LANG)}catch(e){}applyLang();render()});
 function goHome(){audStop();document.body.classList.remove('rail-open');if(busy?.ctl)busy.ctl.abort();busy=null;flush();S=null;C=null;UI=null;view='home';closeSheet(true);render()}
 $('#newB').onclick=()=>{goHome();setTimeout(()=>$('#goal')?.focus(),80)};$('#menuB').onclick=()=>document.body.classList.toggle('rail-open');$('#rshade').onclick=()=>document.body.classList.remove('rail-open');
 $('#libSearch').oninput=e=>{libQ=e.target.value;renderRail()};$('#usB').onclick=()=>{document.body.classList.remove('rail-open');UI={k:'usage'};renderSheet()};$('#mchip').onclick=()=>{UI={k:'usage'};renderSheet()};

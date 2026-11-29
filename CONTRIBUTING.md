@@ -48,6 +48,10 @@ The scripts share one global scope on purpose and load in the order listed in `i
 
 For anything large (a new feature, a new provider, a change to how learning is scored), please open an issue first so we can agree on the approach.
 
+## License of contributions
+
+OpenProfessor is licensed under the [GNU AGPL-3.0](LICENSE). By opening a pull request you agree that your contribution is licensed under the same terms.
+
 ## Reporting a security problem
 
 Please do not open a public issue. Use GitHub's **Report a vulnerability** button on the repository's Security tab.

@@ -111,7 +111,13 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an 
 
 ## License
 
-[MIT](LICENSE). Bundled libraries keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright (C) 2026 josetrejor-cmyk
+
+OpenProfessor is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General Public License, version 3** ([AGPL-3.0](LICENSE)), as published by the Free Software Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the [LICENSE](LICENSE) for details.
+
+In short: you can use, study, change and share OpenProfessor, including commercially. If you offer a modified version to people over a network (for example as a website or a hosted service), you must also offer them the source code of your version under the same license.
+
+Bundled libraries keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
@@ -124,4 +130,5 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an 
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
 - **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.
 - **Ollama:** OpenProfessor pide por sí solo el contexto y el formato que necesita. Desde la demo en línea, inicia Ollama con `OLLAMA_ORIGINS=https://openprofessor.org`. Usa un modelo de 14B o más, idealmente con tarjeta gráfica.
+- **Licencia:** AGPL-3.0. Puedes usar, modificar y compartir OpenProfessor, incluso con fines comerciales; si ofreces una versión modificada en línea, debes publicar su código con la misma licencia.
 - **Para contribuir:** lee la sección *Working on OpenProfessor*; los textos de la interfaz van en los dos idiomas en `js/i18n.js`.

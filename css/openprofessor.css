@@ -644,3 +644,6 @@ input[type=range]{accent-color:var(--acc2)}
 
 /* ===== home: with no breadcrumb in the top bar, the theme and language controls still sit at the right ===== */
 body[data-view=home] .top .sp{flex:1 1 auto}
+
+/* ===== the source-code link in the rail looks like the buttons next to it ===== */
+.rfoot a.lnk{text-decoration:none}

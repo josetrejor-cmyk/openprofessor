@@ -113,7 +113,7 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an 
 
 - **Questions, ideas, or to show how you use it:** [GitHub Discussions](https://github.com/josetrejor-cmyk/openprofessor/discussions)
 - **Something broken:** [open an issue](https://github.com/josetrejor-cmyk/openprofessor/issues/new/choose)
-- **Anything else, or to talk to the author:** [hola@openprofessor.org](mailto:hola@openprofessor.org)
+- **Anything else, or to talk to the author:** [hello@openprofessor.org](mailto:hello@openprofessor.org)
 - **A security problem:** [report it privately](https://github.com/josetrejor-cmyk/openprofessor/security/advisories/new)
 
 Inside the app, **Send feedback** in the side menu leads to the same place.

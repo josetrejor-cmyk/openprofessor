@@ -4,6 +4,8 @@
 
 Type what you want to learn, or attach your own notes. Sokra maps the ideas you cannot skip, teaches each one in short steps on a chalkboard, and then asks you to apply it to a new case without help. An idea counts as learned only when you do that. Reading it does not count.
 
+**Try it now: <https://josetrejor-cmyk.github.io/sokra/>** (open **Model** in the menu and connect your own model).
+
 *En español: [ver abajo](#en-español).*
 
 ## What it does
@@ -99,7 +101,8 @@ Contributions are welcome: open an issue first for anything large.
 
 **Sokra es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
 
-- **Para usarlo:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
+- **Pruébalo en línea:** <https://josetrejor-cmyk.github.io/sokra/> (abre **Modelo** en el menú y conecta tu modelo).
+- **Para usarlo en tu computadora:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
 - **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.
 - **Ollama:** inícialo con `OLLAMA_ORIGINS` igual a la dirección de la página y `OLLAMA_CONTEXT_LENGTH=16384` o más.

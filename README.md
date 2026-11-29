@@ -51,7 +51,7 @@ Open **Model** in the left menu. OpenProfessor works with:
 | **Google Gemini** | A key from [aistudio.google.com](https://aistudio.google.com) | Uses Gemini's OpenAI-compatible endpoint. |
 | **OpenRouter** | A key from [openrouter.ai](https://openrouter.ai) | One key for hundreds of models from many labs. |
 | **Groq**, **Mistral**, **xAI**, **Together**, **DeepSeek** | A key from each provider's console (linked in the panel) | One button each in the panel. |
-| **Ollama** (local, free) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts OpenProfessor's prompts without warning. |
+| **Ollama** (local, free) | Ollama running on your computer | OpenProfessor talks to Ollama's own API, asks for a 16k context and constrains replies to JSON, so no extra setup is needed when you run OpenProfessor locally. From the online demo, start Ollama with `OLLAMA_ORIGINS=https://openprofessor.org`. Use a capable model (14B or larger) on a GPU: in our test a 4B model on a laptop CPU took about 8 minutes per lesson and got an expected answer wrong. |
 | **LM Studio** (local, free) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
 | **Any other OpenAI-compatible server** | Its address, a model id and usually a key | It must stream `/chat/completions` and accept calls from web pages (CORS). |
 
@@ -123,5 +123,5 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an 
 - **Para usarlo en tu computadora:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
 - **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.
-- **Ollama:** inícialo con `OLLAMA_ORIGINS` igual a la dirección de la página y `OLLAMA_CONTEXT_LENGTH=16384` o más.
+- **Ollama:** OpenProfessor pide por sí solo el contexto y el formato que necesita. Desde la demo en línea, inicia Ollama con `OLLAMA_ORIGINS=https://openprofessor.org`. Usa un modelo de 14B o más, idealmente con tarjeta gráfica.
 - **Para contribuir:** lee la sección *Working on OpenProfessor*; los textos de la interfaz van en los dos idiomas en `js/i18n.js`.

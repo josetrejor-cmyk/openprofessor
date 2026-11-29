@@ -8,7 +8,7 @@ function startCourse(goal,matId,opt={}){C={id:'c'+rid(),kind:'course',v:2,ul:LAN
 async function openCourse(id){const c=(C&&C.id===id)?C:await Store.get(id);if(!c)return;C=deepPlain(c);C.mocks=C.mocks||[];C.dstats=C.dstats||{};C.benches=C.benches||[];C.domains=C.domains||[];C.comps=C.comps||[];C.ul=C.ul||LANG;S=null;view='course';if(C.matId)await matPages(C.matId);if(!C.modules.length)return(C.pro?compilePro:compileCourse)();render()}
 /* streams a reply made of JSON records and hands each one over as soon as it is complete (see objStream in util.js) */
 async function streamLines(prompt,opt,ctl,handle){const os=objStream(o=>handle(deepPlain(o)));
-await LLM.text(prompt,{...opt,signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
+await LLM.text(prompt,{format:'lines',...opt,signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
 const mkMod=(o,id)=>({id,level:Math.min(4,Math.max(1,+o.level||1)),title:str(o.title,120),outcome:str(o.outcome,260),topics:(o.topics||[]).map(x=>str(x,120)).slice(0,8),pre:(o.prereqs||[]).map(String),prereqs:[],sids:[],status:'todo',mastery:0,pend:[]});
 async function compileCourse(retry){if(retry!==true)retry=false;const ctl=new AbortController();busy={k:'curr',ctl};C.modules=[];C.levels={};C.audit=null;render();
 const pages=C.matId?retrieve(await matPages(C.matId),C.goal,10,40000):[];const src={};

@@ -66,10 +66,10 @@ function shapeOf(o,hint){const t=o.t||o.type;if(SHAPES.includes(t))return t;if(h
  if('outcome' in o)return'module';if('label' in o)return'idea';if(Array.isArray(o.items))return'pending';
  if('target' in o||'scope' in o||'basis' in o)return'meta';return null}
 function shapeObjs(o,hint,emit){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(x=>shapeObjs(x,hint,emit));return}
- let t=shapeOf(o,hint);const kids=Object.entries(o).filter(([k,v])=>SHAPE_KEYS[k]&&Array.isArray(v));
+ let t=shapeOf(o,hint);const kids=Object.entries(o).filter(([k,v])=>(SHAPE_KEYS[k]||k==='records')&&Array.isArray(v));
  if(kids.length&&!SHAPES.includes(o.t||o.type)){ /* a container: {"title":…, "levels":[…], "modules":[…]} */
   if(o.meta&&typeof o.meta==='object')shapeObjs(o.meta,'meta',emit);else if(o.title||o.target||o.scope)emit({t:'meta',title:o.title,target:o.target,scope:o.scope,basis:o.basis,readings:o.readings});
-  for(const[k,v]of kids)v.forEach(x=>shapeObjs(x,SHAPE_KEYS[k],emit));
+  for(const[k,v]of kids)v.forEach(x=>shapeObjs(x,SHAPE_KEYS[k]||null,emit));
   if(Array.isArray(o.pending))emit({t:'pending',items:o.pending});return}
  if(!t)return;const r={...o,t};
  /* names some models use for the same fields */

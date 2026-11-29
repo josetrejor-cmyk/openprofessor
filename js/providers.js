@@ -44,7 +44,7 @@ const Providers={
   /* idle watchdog: only silence counts as a timeout. Local models can take minutes before the first token on long prompts. */
   let to,why=null;const arm=ms=>{clearTimeout(to);to=setTimeout(()=>{why='timeout';ac.abort()},ms)};arm(c.type==='openai'?300000:120000);
   const tick=()=>arm(c.type==='openai'?120000:60000);
-  try{return c.type==='anthropic'?await this.anthropic(c,prompt,o,ac.signal,tick):await this.openai(c,prompt,o,ac.signal,tick)}
+  try{return c.type==='anthropic'?await this.anthropic(c,prompt,o,ac.signal,tick):isOllama(c)?await this.ollama(c,prompt,o,ac.signal,tick):await this.openai(c,prompt,o,ac.signal,tick)}
   catch(e){if(why==='timeout')throw{code:'timeout'};if(e&&e.name==='AbortError')throw{code:'cancelled'};if(e instanceof TypeError)throw{code:'network'};throw e}
   finally{clearTimeout(to)}},
 
@@ -89,11 +89,49 @@ const Providers={
    raw+=d;const vis=raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');if(vis.length>shown.length&&vis.startsWith(shown)){const delta=vis.slice(shown.length);shown=vis;o.onText&&o.onText({text:shown,delta})}else shown=vis}
   out.text=shown;out.trunc=fin==='length';out.exact=out.tin!=null&&out.tout!=null;return out},
 
+ /* Ollama through its own API. Its OpenAI-style endpoint cannot change the context window, and Ollama's default
+    (often 4,096 tokens) silently cuts OpenProfessor's longer prompts; /api/chat accepts options.num_ctx per request.
+    Thinking arrives in message.thinking and is not shown; <think> tags inside the text are hidden as well. */
+ async ollama(c,prompt,o,signal,tick){
+  const model=tierModel(c,o.tier);const url=c.base.replace(/\/+$/,'').replace(/\/v1$/,'')+'/api/chat';
+  /* Small local models often plan out loud before answering, and that text can even repeat the examples in the
+     prompt. Ollama can constrain the reply to valid JSON from the first token, which leaves no room for it:
+     one JSON value for 'json' calls, and the records wrapped as {"records":[...]} for 'lines' calls. */
+  const fmt=o.format==='json'?'json':o.format==='lines'?{type:'object',properties:{records:{type:'array',items:{type:'object'}}},required:['records']}:null;
+  if(o.format==='lines')prompt+='\n\nReturn the records above as one JSON object of the form {"records":[record, record, ...]}, each record exactly as described.';
+  /* Thinking is turned off: the prompts already say exactly what to produce, and on a laptop CPU a reasoning model
+     can spend minutes thinking before each reply. A model that rejects the setting is asked again without it. */
+  const ck=url+'|'+model;const k=COMPAT.get(ck)||{think:true};let res;
+  for(let attempt=0;;attempt++){
+   const body={model,messages:[{role:'user',content:prompt}],stream:true,options:{num_ctx:OLLAMA_CTX,num_predict:o.maxTokens||8192,temperature:.4}};
+   if(k.think)body.think=false;if(fmt&&k.format!==false)body.format=fmt;
+   res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});if(res.ok)break;
+   const err=await httpErr(res);if(attempt<2&&res.status===400){const m=err.detail||'';
+    if(k.think&&/think/i.test(m)){k.think=false;COMPAT.set(ck,k);continue}
+    /* older Ollama versions do not take a schema in format */
+    if(fmt&&k.format!==false&&/format|schema/i.test(m)){k.format=false;COMPAT.set(ck,k);continue}}
+   throw err}
+  COMPAT.set(ck,k);
+  let raw='',shown='';const out={text:'',model,tin:null,tout:null,exact:false,trunc:false};
+  for await(const ev of ndjsonData(res)){tick();if(ev.error)throw{code:'upstream_error',detail:String(ev.error).slice(0,200)};
+   if(ev.done){out.tin=ev.prompt_eval_count??null;out.tout=ev.eval_count??null;out.trunc=ev.done_reason==='length';continue}
+   const d=ev.message&&ev.message.content;if(!d)continue;
+   raw+=d;const vis=raw.replace(/<think>[\s\S]*?(<\/think>\s*|$)/g,'');if(vis.length>shown.length&&vis.startsWith(shown)){const delta=vis.slice(shown.length);shown=vis;o.onText&&o.onText({text:shown,delta})}else shown=vis}
+  out.text=shown;out.exact=out.tin!=null&&out.tout!=null;return out},
+
  /* lists the models an OpenAI-compatible server offers (Ollama, LM Studio and OpenRouter answer this) */
  async models(c){try{const h={};if(c.key)h.Authorization='Bearer '+c.key;const r=await fetch(c.base.replace(/\/+$/,'')+'/models',{headers:h});if(!r.ok)return[];const j=await r.json();
   /* chat models only: drop embeddings, speech, images and moderation; Gemini lists ids as models/<id> */
   return[...new Set((j.data||j.models||[]).map(x=>String(x.id||x.name||'').replace(/^models\//,'')).filter(id=>id&&!/embed|whisper|tts|dall-e|image|moderation|audio|realtime|transcri|aqa|imagen|veo/i.test(id)))].sort().slice(0,300)}catch(e){return[]}}};
 
+/* a connection to Ollama: the preset, or any address on Ollama's port */
+const isOllama=c=>c.preset==='ollama'||/:11434(\/|$)/.test(c.base||'');
+const OLLAMA_CTX=16384;
+/* newline-delimited JSON (Ollama's stream): yields each parsed line */
+async function* ndjsonData(res){const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+ const take=function*(final){let i;while((i=buf.indexOf('\n'))>=0||(final&&buf.trim())){let line;if(i>=0){line=buf.slice(0,i);buf=buf.slice(i+1)}else{line=buf;buf=''}
+  line=line.trim();if(!line)continue;try{yield JSON.parse(line)}catch(e){}}};
+ for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});yield*take(false)}buf+=dec.decode();yield*take(true)}
 /* Server-Sent Events: yields each parsed JSON "data:" payload */
 async function* sseData(res){const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
  const take=function*(final){let i;while((i=buf.indexOf('\n'))>=0||(final&&buf)){let line;if(i>=0){line=buf.slice(0,i);buf=buf.slice(i+1)}else{line=buf;buf=''}line=line.replace(/\r$/,'');

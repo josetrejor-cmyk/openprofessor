@@ -15,7 +15,7 @@ if(o.t==='meta'){S.title=str(o.title,120)||S.goal;S.scope=str(o.scope,300);S.rea
 else if(o.t==='idea'&&o.label&&S.ideas.length<(S.pro?8:7)){S.ideas.push({id:'i'+(S.ideas.length+1),label:str(o.label,160),kind:['core','prereq','exception'].includes(o.kind)?o.kind:'core',apply:str(o.apply,200)})}
 else if(o.t==='pending'&&Array.isArray(o.items))S.pending=o.items.map(x=>str(x,160)).slice(0,8);renderCompile()};
 const os=objStream(handle);
-try{await LLM.text(pCompile(S,pages)+(retry?STRICT_RETRY:''),{feat:'map',tier:'default',signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
+try{await LLM.text(pCompile(S,pages)+(retry?STRICT_RETRY:''),{feat:'map',tier:'default',format:'lines',signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
 catch(e){busy=null;if(e&&e.code==='cancelled')return;return showErr(e,compile)}
 if(S.ideas.length<2){busy=null;if(!retry)return compile(true);return showErr({code:'invalid_json'},compile)}
 let notes=auditMap();if(notes.length){busy.k='repair';renderCompile();try{const r=await LLM.json(pRepair(S,notes),{feat:'map',tier:'default',signal:ctl.signal});

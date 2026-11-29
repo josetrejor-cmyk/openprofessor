@@ -8,15 +8,16 @@ S=newSession(goal,{matId,adhd:ADHD});view='session';save(S,true);compile()}
 async function openSession(id){const s=await Store.get(id);if(!s)return;S=deepPlain(s);S.ul=S.ul||LANG;view='session';if(S.matId)await matPages(S.matId);if(S.courseId&&(!C||C.id!==S.courseId))C=await Store.get(S.courseId);
 if(S.sheet&&S.sheet.k==='why'&&!S.sheet.text&&S.whyCache&&S.whyCache[S.sheet.id])S.sheet.text=S.whyCache[S.sheet.id];
 if(!S.ideas.length)return compile();render();if(!S.done&&S.cur&&!S.cards[S.cur.id])enterIdea(true);else prefetch()}
-async function compile(){const ctl=new AbortController();busy={k:'compile',ctl};S.ideas=[];S.pending=[];render();
-const pages=S.matId?retrieve(await matPages(),S.goal+' '+(S.ctx||''),8,32000):[];let buf='';
-const handle=line=>{let o;try{o=deepPlain(JSON.parse(line.replace(/,$/,'')))}catch(e){return}
+async function compile(retry){if(retry!==true)retry=false;const ctl=new AbortController();busy={k:'compile',ctl};S.ideas=[];S.pending=[];render();
+const pages=S.matId?retrieve(await matPages(),S.goal+' '+(S.ctx||''),8,32000):[];
+const handle=o=>{o=deepPlain(o);
 if(o.t==='meta'){S.title=str(o.title,120)||S.goal;S.scope=str(o.scope,300);S.readings=Array.isArray(o.readings)?o.readings.map(x=>str(x,140)).slice(0,3):[]}
 else if(o.t==='idea'&&o.label&&S.ideas.length<(S.pro?8:7)){S.ideas.push({id:'i'+(S.ideas.length+1),label:str(o.label,160),kind:['core','prereq','exception'].includes(o.kind)?o.kind:'core',apply:str(o.apply,200)})}
 else if(o.t==='pending'&&Array.isArray(o.items))S.pending=o.items.map(x=>str(x,160)).slice(0,8);renderCompile()};
-try{await LLM.text(pCompile(S,pages),{feat:'map',tier:'default',signal:ctl.signal,onText:({delta})=>{const ls=(buf+delta).split('\n');buf=ls.pop();ls.forEach(l=>l.trim()&&handle(l.trim()))}});if(buf.trim())handle(buf.trim())}
+const os=objStream(handle);
+try{await LLM.text(pCompile(S,pages)+(retry?STRICT_RETRY:''),{feat:'map',tier:'default',signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
 catch(e){busy=null;if(e&&e.code==='cancelled')return;return showErr(e,compile)}
-if(S.ideas.length<2){busy=null;return showErr({code:'invalid_json'},compile)}
+if(S.ideas.length<2){busy=null;if(!retry)return compile(true);return showErr({code:'invalid_json'},compile)}
 let notes=auditMap();if(notes.length){busy.k='repair';renderCompile();try{const r=await LLM.json(pRepair(S,notes),{feat:'map',tier:'default',signal:ctl.signal});
 (r.add||[]).slice(0,2).forEach(a=>{if(a&&a.label&&S.ideas.length<8)S.ideas.push({id:'i'+(S.ideas.length+1),label:str(a.label,160),kind:['core','prereq','exception'].includes(a.kind)?a.kind:'core',apply:str(a.apply,200)})});
 if(Array.isArray(r.pending)&&!S.pending.length&&!S.courseId)S.pending=r.pending.map(x=>str(x,160)).slice(0,8)}catch(e){}notes=auditMap()}

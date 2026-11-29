@@ -46,3 +46,35 @@ if(n==='pi')return()=>Math.PI;if(n==='e')return()=>Math.E;if(!vars.includes(k))t
 throw Error('expr')};
 const f=ex();if(p!==t.length)throw Error('expr');return f}
 const fmt=v=>!isFinite(v)?'—':Math.abs(v)>=1e5||(Math.abs(v)<1e-3&&v!==0)?v.toExponential(2):(+v.toPrecision(4)).toLocaleString(LANG==='es'?'es-MX':'en-US',{maximumFractionDigits:4});
+
+/* ================= reading structured replies, whatever their layout =================
+   Prompts ask for one compact JSON object per line, and good models comply. Others pretty-print an object over
+   several lines, wrap the objects in a list or in one big object, or add a code fence. objStream pulls every
+   complete top-level {...} out of the streamed text as it arrives, and shapeObjs turns the container layouts back
+   into the {"t": ...} records the app expects, so a reply is never dropped for its layout alone. */
+function objStream(emit){let depth=0,inStr=false,esc=false,buf='';
+ const done=()=>{let o=null;try{o=JSON.parse(buf)}catch(e){try{o=JSON.parse(buf.replace(/,\s*([}\]])/g,'$1'))}catch(e2){}}buf='';if(o)shapeObjs(o,null,emit)};
+ return{feed(chunk){for(const ch of String(chunk||'')){
+   if(!depth){if(ch==='{'){depth=1;buf='{';inStr=false;esc=false}continue}
+   buf+=ch;if(inStr){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inStr=false;continue}
+   if(ch==='"')inStr=true;else if(ch==='{')depth++;else if(ch==='}'&&!--depth)done()}},
+  end(){depth=0;buf=''}}}
+const SHAPE_KEYS={modules:'module',levels:'level',ideas:'idea',domains:'domain',competencies:'comp',comps:'comp',benches:'bench',credentials:'bench',benchmarks:'bench'};
+const SHAPES=['meta','idea','pending','level','module','bench','domain','comp'];
+function shapeOf(o,hint){const t=o.t||o.type;if(SHAPES.includes(t))return t;if(hint)return hint;
+ if('can' in o)return'comp';if('certifies' in o)return'bench';if('weight' in o)return'domain';if('capstone' in o)return'level';
+ if('outcome' in o)return'module';if('label' in o)return'idea';if(Array.isArray(o.items))return'pending';
+ if('target' in o||'scope' in o||'basis' in o)return'meta';return null}
+function shapeObjs(o,hint,emit){if(!o||typeof o!=='object')return;if(Array.isArray(o)){o.forEach(x=>shapeObjs(x,hint,emit));return}
+ let t=shapeOf(o,hint);const kids=Object.entries(o).filter(([k,v])=>SHAPE_KEYS[k]&&Array.isArray(v));
+ if(kids.length&&!SHAPES.includes(o.t||o.type)){ /* a container: {"title":…, "levels":[…], "modules":[…]} */
+  if(o.meta&&typeof o.meta==='object')shapeObjs(o.meta,'meta',emit);else if(o.title||o.target||o.scope)emit({t:'meta',title:o.title,target:o.target,scope:o.scope,basis:o.basis,readings:o.readings});
+  for(const[k,v]of kids)v.forEach(x=>shapeObjs(x,SHAPE_KEYS[k],emit));
+  if(Array.isArray(o.pending))emit({t:'pending',items:o.pending});return}
+ if(!t)return;const r={...o,t};
+ /* names some models use for the same fields */
+ if(t==='module'&&!r.title&&r.name)r.title=r.name;if(t==='level'&&r.n==null&&r.level!=null)r.n=r.level;
+ if(t==='idea'&&!r.label&&(r.title||r.name))r.label=r.title||r.name;if(t==='pending'&&!Array.isArray(r.items)&&Array.isArray(r.pending))r.items=r.pending;
+ emit(r)}
+/* added to a prompt when the first reply could not be read */
+const STRICT_RETRY='\n\nIMPORTANT: the previous reply could not be read. Output ONLY the JSON records described above, each one a complete compact JSON object on its own single line. No markdown, no code fences, no list brackets, no other text.';

@@ -6,38 +6,41 @@ const dueOf=c=>Object.entries(c.srs||{}).filter(([k,v])=>v.due<=Date.now());
 function saveC(now){return save(C,now)}
 function startCourse(goal,matId,opt={}){C={id:'c'+rid(),kind:'course',v:2,ul:LANG,goal,title:'',target:'',levels:{},modules:[],audit:null,matId,srs:{},exams:{},run:null,created:Date.now(),pro:!!opt.pro,adhd:!!opt.adhd,bench:opt.bench||'',benches:[],domains:[],comps:[],dstats:{},mocks:[]};S=null;view='course';saveC(true);(C.pro?compilePro:compileCourse)()}
 async function openCourse(id){const c=(C&&C.id===id)?C:await Store.get(id);if(!c)return;C=deepPlain(c);C.mocks=C.mocks||[];C.dstats=C.dstats||{};C.benches=C.benches||[];C.domains=C.domains||[];C.comps=C.comps||[];C.ul=C.ul||LANG;S=null;view='course';if(C.matId)await matPages(C.matId);if(!C.modules.length)return(C.pro?compilePro:compileCourse)();render()}
-async function streamLines(prompt,opt,ctl,handle){let buf='';const eat=l=>{l=l.trim();if(!l)return;let o;try{o=deepPlain(JSON.parse(l.replace(/,$/,'')))}catch(e){return}handle(o)};
-await LLM.text(prompt,{...opt,signal:ctl.signal,onText:({delta})=>{const ls=(buf+delta).split('\n');buf=ls.pop();ls.forEach(eat)}});eat(buf)}
+/* streams a reply made of JSON records and hands each one over as soon as it is complete (see objStream in util.js) */
+async function streamLines(prompt,opt,ctl,handle){const os=objStream(o=>handle(deepPlain(o)));
+await LLM.text(prompt,{...opt,signal:ctl.signal,onText:({delta})=>os.feed(delta)});os.end()}
 const mkMod=(o,id)=>({id,level:Math.min(4,Math.max(1,+o.level||1)),title:str(o.title,120),outcome:str(o.outcome,260),topics:(o.topics||[]).map(x=>str(x,120)).slice(0,8),pre:(o.prereqs||[]).map(String),prereqs:[],sids:[],status:'todo',mastery:0,pend:[]});
-async function compileCourse(){const ctl=new AbortController();busy={k:'curr',ctl};C.modules=[];C.levels={};C.audit=null;render();
+async function compileCourse(retry){if(retry!==true)retry=false;const ctl=new AbortController();busy={k:'curr',ctl};C.modules=[];C.levels={};C.audit=null;render();
 const pages=C.matId?retrieve(await matPages(C.matId),C.goal,10,40000):[];const src={};
-try{await streamLines(pCurriculum(C,pages),{tier:'default',feat:'path'},ctl,o=>{
+try{await streamLines(pCurriculum(C,pages)+(retry?STRICT_RETRY:''),{tier:'default',feat:'path'},ctl,o=>{
 if(o.t==='meta'){C.title=str(o.title,140)||C.goal;C.target=str(o.target,400)}
 else if(o.t==='level'&&+o.n>=1&&+o.n<=4)C.levels[+o.n]={name:str(o.name,40),capstone:str(o.capstone,500)};
 else if(o.t==='module'&&o.title&&C.modules.length<28){const id='m'+(C.modules.length+1);if(o.id)src[String(o.id)]=id;C.modules.push(mkMod(o,id))}renderCourse()})}
 catch(e){busy=null;if(e&&e.code==='cancelled')return;return showErr(e,compileCourse)}
-if(C.modules.length<3){busy=null;return showErr({code:'invalid_json'},compileCourse)}
+if(C.modules.length<3){busy=null;if(!retry)return compileCourse(true);return showErr({code:'invalid_json'},compileCourse)}
 C.modules.forEach(m=>{m.prereqs=m.pre.map(p=>src[p]).filter(x=>x&&x!==m.id);delete m.pre});
 busy.k='curaudit';renderCourse();let added=[];
 try{const r=await LLM.json(pCurAudit(C),{feat:'audit',tier:'default',signal:ctl.signal});(r.missing||[]).slice(0,4).forEach(x=>{if(!x||!x.title)return;const m=mkMod(x,'m'+(C.modules.length+1));m.level=Math.min(4,Math.max(1,+x.level||2));m.audit=str(x.why,200);delete m.pre;C.modules.push(m);added.push(m.title)})}catch(e){if(e&&e.code==='cancelled')return}
 C.modules.sort((a,b)=>a.level-b.level);C.audit={added};busy=null;saveC(true);render()}
 
 /* ----- PRO: blueprint vs credentials -> curriculum -> coverage audit -> board examiner ----- */
-async function compilePro(){const ctl=new AbortController();busy={k:'bp',ctl};Object.assign(C,{modules:[],levels:{},benches:[],domains:[],comps:[],audit:null});render();
+async function compilePro(retry){if(retry!==true)retry=false;const ctl=new AbortController();busy={k:'bp',ctl};Object.assign(C,{modules:[],levels:{},benches:[],domains:[],comps:[],audit:null});render();
 const pages=C.matId?retrieve(await matPages(C.matId),C.goal+' '+C.bench,12,60000):[];const dmap={},kmap={},bmap={},src={};
-try{await streamLines(pBlueprint(C,pages),{tier:'complex',feat:'blueprint'},ctl,o=>{
+try{await streamLines(pBlueprint(C,pages)+(retry?STRICT_RETRY:''),{tier:'complex',feat:'blueprint'},ctl,o=>{
 if(o.t==='meta'){C.title=str(o.title,140)||C.goal;C.target=str(o.target,500);C.basis=str(o.basis,600)}
 else if(o.t==='bench'&&o.name&&C.benches.length<8){const id='b'+(C.benches.length+1);bmap[String(o.id)]=id;C.benches.push({id,name:str(o.name,60),body:str(o.body,80),certifies:str(o.certifies,300)})}
 else if(o.t==='domain'&&o.name&&C.domains.length<16){const id='d'+(C.domains.length+1);dmap[String(o.id)]=id;C.domains.push({id,name:str(o.name,100),weight:Math.max(0,+o.weight||0),bench:(o.bench||[]).map(x=>bmap[String(x)]).filter(Boolean)})}
 else if(o.t==='comp'&&o.can&&dmap[String(o.domain)]&&C.comps.length<160){const id='k'+(C.comps.length+1);kmap[String(o.id)]=id;C.comps.push({id,domain:dmap[String(o.domain)],can:str(o.can,240),bloom:str(o.bloom,12),level:Math.min(4,Math.max(1,+o.level||2))})}
 renderCourse()})}catch(e){busy=null;if(e&&e.code==='cancelled')return;return showErr(e,compilePro)}
-if(C.comps.length<8){busy=null;return showErr({code:'invalid_json'},compilePro)}
+if(C.comps.length<8){busy=null;if(!retry)return compilePro(true);return showErr({code:'invalid_json'},compilePro)}
 const wsum=C.domains.reduce((a,d)=>a+d.weight,0)||1;C.domains.forEach(d=>d.weight=Math.round(100*d.weight/wsum));
-busy.k='pc';renderCourse();
-try{await streamLines(pProCurriculum(C),{tier:'complex',feat:'path'},ctl,o=>{
+busy.k='pc';renderCourse();let tries=0;
+proCur:for(;;){C.modules=[];C.levels={};
+try{await streamLines(pProCurriculum(C)+(tries?STRICT_RETRY:''),{tier:'complex',feat:'path'},ctl,o=>{
 if(o.t==='level'&&+o.n>=1&&+o.n<=4)C.levels[+o.n]={name:str(o.name,40),capstone:str(o.capstone,600)};
 else if(o.t==='module'&&o.title&&C.modules.length<70){const id='m'+(C.modules.length+1);if(o.id)src[String(o.id)]=id;const m=mkMod(o,id);m.domain=dmap[String(o.domain)]||null;m.comps=(o.comps||[]).map(x=>kmap[String(x)]||(C.comps.some(k=>k.id===String(x))?String(x):null)).filter(Boolean);C.modules.push(m)}
 renderCourse()})}catch(e){busy=null;if(e&&e.code==='cancelled')return;return showErr(e,compilePro)}
+if(C.modules.length<5&&!tries++)continue proCur;break}
 if(C.modules.length<5){busy=null;return showErr({code:'invalid_json'},compilePro)}
 C.modules.forEach(m=>{m.prereqs=(m.pre||[]).map(p=>src[p]).filter(x=>x&&x!==m.id);delete m.pre});
 busy.k='cov';renderCourse();let unc=uncovered();

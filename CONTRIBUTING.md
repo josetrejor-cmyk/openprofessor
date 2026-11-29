@@ -54,4 +54,8 @@ OpenProfessor is licensed under the [GNU AGPL-3.0](LICENSE). By opening a pull r
 
 ## Reporting a security problem
 
-Please do not open a public issue. Use GitHub's **Report a vulnerability** button on the repository's Security tab.
+Please do not open a public issue. Use GitHub's **Report a vulnerability** button on the repository's Security tab, or email [hello@openprofessor.org](mailto:hello@openprofessor.org). See [SECURITY.md](SECURITY.md).
+
+## Questions
+
+Ask in [GitHub Discussions](https://github.com/josetrejor-cmyk/openprofessor/discussions), or email [hello@openprofessor.org](mailto:hello@openprofessor.org) (en español: [hola@openprofessor.org](mailto:hola@openprofessor.org)).

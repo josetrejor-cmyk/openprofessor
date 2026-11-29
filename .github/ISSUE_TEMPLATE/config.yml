@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Questions and ideas / Preguntas e ideas
+    url: https://github.com/josetrejor-cmyk/openprofessor/discussions
+    about: Ask or share in Discussions. / Pregunta o comparte en Discussions.
+  - name: Email the author / Escribe al autor
+    url: https://github.com/josetrejor-cmyk/openprofessor#questions-ideas-and-feedback
+    about: hello@openprofessor.org (English) · hola@openprofessor.org (español)
   - name: Security problem / Problema de seguridad
     url: https://github.com/josetrejor-cmyk/openprofessor/security/advisories/new
     about: Report it privately, please. / Repórtalo en privado, por favor.

@@ -38,10 +38,16 @@ Open **Model** in the left menu. Sokra works with:
 
 | Option | What you need | Notes |
 |---|---|---|
-| **Anthropic API** | An API key from the Anthropic Console | Each task gets the model it needs: Claude Haiku 5.5 to grade, Claude Sonnet 5.5 to teach, Claude Opus 5.5 for Pro plans. You can pin one model in **Model usage**. |
-| **Ollama** (local) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts Sokra's prompts without warning. |
-| **LM Studio** (local) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
-| **OpenRouter**, **DeepSeek**, or any OpenAI-compatible server | The server address, a model id and usually a key | Anything with a `/chat/completions` endpoint that streams. |
+| **Anthropic API** | A key from [console.anthropic.com](https://console.anthropic.com) | Each task gets the model it needs: Claude Haiku 5.5 to grade, Claude Sonnet 5.5 to teach, Claude Opus 5.5 for Pro plans. |
+| **OpenAI** | A key from [platform.openai.com](https://platform.openai.com) | Newer reasoning models are handled: Sokra sends `max_completion_tokens` and no `temperature`. |
+| **Google Gemini** | A key from [aistudio.google.com](https://aistudio.google.com) | Uses Gemini's OpenAI-compatible endpoint. |
+| **OpenRouter** | A key from [openrouter.ai](https://openrouter.ai) | One key for hundreds of models from many labs. |
+| **Groq**, **Mistral**, **xAI**, **Together**, **DeepSeek** | A key from each provider's console (linked in the panel) | One button each in the panel. |
+| **Ollama** (local, free) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts Sokra's prompts without warning. |
+| **LM Studio** (local, free) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
+| **Any other OpenAI-compatible server** | Its address, a model id and usually a key | It must stream `/chat/completions` and accept calls from web pages (CORS). |
+
+In November 2026 every hosted provider above answered a browser preflight from the demo's address, so they work from the online demo as well as locally. **Load the list of models** in the panel asks the server which chat models it offers, so you do not have to know the exact names. If a server rejects a parameter (`max_tokens`, `temperature`, or an output limit that is too high), Sokra retries once without it and remembers that for the rest of the visit. Switching providers in the panel keeps each provider's key and models separate.
 
 Like inside Claude, Sokra uses **three model levels**, and the Model panel lets you pick one model for each: **Quick** for instant responses and grading, **Standard** for lessons and explanations, **Maximum** for Pro paths, plan audits and mock exams. With the Anthropic API they default to Haiku 5.5, Sonnet 5.5 and Opus 5.5; with other servers, empty levels use the standard model. **Model usage** still lets you trade quality for cost across all tasks.
 

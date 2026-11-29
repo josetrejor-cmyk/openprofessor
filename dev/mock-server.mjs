@@ -46,7 +46,12 @@ http.createServer(async (req, res) => {
     return res.end();
   }
   if (req.method === 'POST' && req.url === '/v1/chat/completions') {
-    log.push({ api: 'openai', auth: req.headers.authorization || '', model: json.model, stream: json.stream, max_tokens: json.max_tokens });
+    log.push({ api: 'openai', auth: req.headers.authorization || '', model: json.model, stream: json.stream, max_tokens: json.max_tokens, max_completion_tokens: json.max_completion_tokens, temperature: json.temperature });
+    // "strict-*" models behave like newer OpenAI reasoning models; "small-cap-*" models accept at most 8192 output tokens
+    const bad = msg => { res.writeHead(400, { ...cors, 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { message: msg, type: 'invalid_request_error' } })); };
+    if (/^strict/.test(json.model) && json.max_tokens != null) return bad("Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.");
+    if (/^strict/.test(json.model) && json.temperature != null) return bad("Unsupported value: 'temperature' does not support 0.4 with this model. Only the default (1) value is supported.");
+    if (/^small-cap/.test(json.model) && (json.max_tokens || 0) > 8192) return bad('Invalid max_tokens value, the valid range of max_tokens is [1, 8192]');
     const prompt = json.messages[0].content; const text = /single word OK/.test(prompt) ? 'OK' : respond(prompt);
     res.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
     const send = d => res.write(`data: ${JSON.stringify(d)}\n\n`);

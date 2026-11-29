@@ -2,14 +2,26 @@
    Inside Claude the page uses the person's Claude account (claude.use('sample'), see llm.js) and nothing here runs.
    Outside Claude the person brings a model:
    - "anthropic": the Anthropic Messages API with their own API key, called straight from the browser.
-   - "openai":    any server with an OpenAI-style /chat/completions endpoint (Ollama, LM Studio, OpenRouter, DeepSeek, ...).
+   - "openai":    any server with an OpenAI-style /chat/completions endpoint: OpenAI, Google Gemini, OpenRouter, Groq,
+                  Mistral, xAI, Together, DeepSeek, or a model on the person's computer (Ollama, LM Studio).
+   Every hosted preset below was checked to accept calls from a web page (CORS) in November 2026.
    Settings live in localStorage under sokra.prov and never leave the browser except to the address the person typed. */
+/* site: where the person gets a key. modern: the server wants max_completion_tokens and no temperature from the start.
+   maxTok: the largest output that provider accepts for every model it serves. */
 const PRESETS={
- ollama:{name:'Ollama',base:'http://localhost:11434/v1',key:false,ph:'qwen3:14b'},
- lmstudio:{name:'LM Studio',base:'http://localhost:1234/v1',key:false,ph:'the model id shown in LM Studio'},
- openrouter:{name:'OpenRouter',base:'https://openrouter.ai/api/v1',key:true,ph:'provider/model'},
- deepseek:{name:'DeepSeek',base:'https://api.deepseek.com',key:true,ph:'deepseek-chat',model:'deepseek-chat'},
+ openai:{name:'OpenAI',base:'https://api.openai.com/v1',key:true,ph:'model id',site:'https://platform.openai.com',modern:true},
+ gemini:{name:'Gemini',base:'https://generativelanguage.googleapis.com/v1beta/openai',key:true,ph:'gemini-…',site:'https://aistudio.google.com'},
+ openrouter:{name:'OpenRouter',base:'https://openrouter.ai/api/v1',key:true,ph:'provider/model',site:'https://openrouter.ai'},
+ groq:{name:'Groq',base:'https://api.groq.com/openai/v1',key:true,ph:'model id',site:'https://console.groq.com'},
+ mistral:{name:'Mistral',base:'https://api.mistral.ai/v1',key:true,ph:'mistral-large-latest',site:'https://console.mistral.ai'},
+ xai:{name:'xAI',base:'https://api.x.ai/v1',key:true,ph:'grok-…',site:'https://console.x.ai'},
+ together:{name:'Together',base:'https://api.together.xyz/v1',key:true,ph:'org/model',site:'https://api.together.ai'},
+ deepseek:{name:'DeepSeek',base:'https://api.deepseek.com',key:true,ph:'deepseek-chat',model:'deepseek-chat',site:'https://platform.deepseek.com',maxTok:8192},
+ ollama:{name:'Ollama',base:'http://localhost:11434/v1',key:false,ph:'qwen3:14b',site:'https://ollama.com'},
+ lmstudio:{name:'LM Studio',base:'http://localhost:1234/v1',key:false,ph:'the model id shown in LM Studio',site:'https://lmstudio.ai'},
  custom:{name:'',base:'',key:true,ph:'model id'}};
+/* what each server+model turned out to reject, learned from its 400 replies; kept for this visit */
+const COMPAT=new Map();
 /* Anthropic: one model per tier; a specific model set in "Model usage" overrides them. */
 const ANTH_TIER={quick:'claude-haiku-5-5',default:'claude-sonnet-5-5',complex:'claude-opus-5-5'};
 /* the model a connection uses for a tier: quick = instant responses and grading, default = lessons, complex = Pro paths and mock exams */
@@ -53,11 +65,22 @@ const Providers={
   if(stop==='refusal')throw{code:'refused'};out.trunc=stop==='max_tokens';out.exact=out.tin!=null&&out.tout!=null;return out},
 
  async openai(c,prompt,o,signal,tick){
-  const model=tierModel(c,o.tier);
+  const model=tierModel(c,o.tier);const pre=PRESETS[c.preset]||{};const url=c.base.replace(/\/+$/,'')+'/chat/completions';
   const headers={'Content-Type':'application/json'};if(c.key)headers.Authorization='Bearer '+c.key;
-  const body={model,messages:[{role:'user',content:prompt}],stream:true,temperature:.4,max_tokens:o.maxTokens||8192};
-  const res=await fetch(c.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers,body:JSON.stringify(body),signal});
-  if(!res.ok)throw await httpErr(res);
+  /* Servers disagree on two parameters. Newer OpenAI reasoning models reject max_tokens (they want max_completion_tokens)
+     and any temperature but the default; some servers cap the output lower. A 400 that names one of these is answered
+     by sending the request again without it, at most three times, and the lesson is kept for later calls. */
+  const ck=url+'|'+model;const k=COMPAT.get(ck)||{modern:!!pre.modern,cap:pre.maxTok||16384};let res;
+  for(let attempt=0;;attempt++){
+   const want=Math.min(o.maxTokens||16384,k.cap);const body={model,messages:[{role:'user',content:prompt}],stream:true};
+   if(k.modern)body.max_completion_tokens=want;else{body.max_tokens=want;body.temperature=.4}
+   res=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal});if(res.ok)break;
+   const err=await httpErr(res);const m=(err.detail||'').toLowerCase();
+   if(attempt<3&&res.status===400){
+    if(!k.modern&&/max_completion_tokens|max_tokens.{0,40}(not supported|unsupported)|temperature/.test(m)){k.modern=true;COMPAT.set(ck,k);continue}
+    if(/max_(completion_)?tokens/.test(m)&&k.cap>4096){k.cap=k.cap>8192?8192:4096;COMPAT.set(ck,k);continue}}
+   throw err}
+  COMPAT.set(ck,k);
   /* reasoning models served locally write <think>…</think> into the text: it is hidden from the app */
   let raw='',shown='',fin=null;const out={text:'',model,tin:null,tout:null,exact:false,trunc:false};
   for await(const ev of sseData(res)){tick();if(ev.error)throw apiErr(ev.error);
@@ -67,7 +90,9 @@ const Providers={
   out.text=shown;out.trunc=fin==='length';out.exact=out.tin!=null&&out.tout!=null;return out},
 
  /* lists the models an OpenAI-compatible server offers (Ollama, LM Studio and OpenRouter answer this) */
- async models(c){try{const h={};if(c.key)h.Authorization='Bearer '+c.key;const r=await fetch(c.base.replace(/\/+$/,'')+'/models',{headers:h});if(!r.ok)return[];const j=await r.json();return(j.data||[]).map(x=>x.id).filter(Boolean).slice(0,200)}catch(e){return[]}}};
+ async models(c){try{const h={};if(c.key)h.Authorization='Bearer '+c.key;const r=await fetch(c.base.replace(/\/+$/,'')+'/models',{headers:h});if(!r.ok)return[];const j=await r.json();
+  /* chat models only: drop embeddings, speech, images and moderation; Gemini lists ids as models/<id> */
+  return[...new Set((j.data||j.models||[]).map(x=>String(x.id||x.name||'').replace(/^models\//,'')).filter(id=>id&&!/embed|whisper|tts|dall-e|image|moderation|audio|realtime|transcri|aqa|imagen|veo/i.test(id)))].sort().slice(0,300)}catch(e){return[]}}};
 
 /* Server-Sent Events: yields each parsed JSON "data:" payload */
 async function* sseData(res){const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
@@ -86,12 +111,15 @@ function modelHTML(){const t=T();
  let h=`<p class="note">${t.mdWhat}</p><div class="opts" role="radiogroup" aria-label="${esc(t.mdT)}">${[['anthropic',t.mdAnth,t.mdAnthD],['openai',t.mdOai,t.mdOaiD]].map(([k,a,b])=>`<button class="opt" type="button" role="radio" data-pty="${k}" aria-checked="${ty===k}" aria-pressed="${ty===k}"><span class="optx"><b>${a}</b><span class="note">${b}</span></span></button>`).join('')}</div>`;
  if(ty==='anthropic')h+=`<label class="note" for="pKey">${t.mdKey}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(d.key||'')}">
   <details class="dtab"><summary>${t.mdAdv}</summary><label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="https://api.anthropic.com" value="${esc(d.base||'')}"></details>
+  <p class="note">${t.mdGetKey} <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a></p>
   ${tierFields(d,ty,pre)}`;
  else h+=`<div class="readings" role="group" aria-label="${esc(t.mdBase)}">${Object.entries(PRESETS).map(([k,p])=>`<button class="chip" type="button" data-pre="${k}" aria-pressed="${(d.preset||'custom')===k}">${esc(p.name||t.mdOther)}</button>`).join('')}</div>
   <label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(d.base||'')}">
   <label class="note" for="pKey">${pre.key?t.mdKey:t.mdKeyOpt}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" value="${esc(d.key||'')}">
   ${tierFields(d,ty,pre)}
-  ${d.preset==='ollama'?`<p class="note">${t.mdOllama}</p>`:d.preset==='lmstudio'?`<p class="note">${t.mdLms}</p>`:''}`;
+  ${pre.site?`<p class="note">${t.mdGetKey} <a href="${esc(pre.site)}" target="_blank" rel="noopener noreferrer">${esc(pre.site.replace(/^https?:\/\//,''))}</a></p>`:''}
+  ${d.preset==='ollama'?`<p class="note">${t.mdOllama}</p>`:d.preset==='lmstudio'?`<p class="note">${t.mdLms}</p>`:d.preset==='custom'?`<p class="note">${t.mdCustom}</p>`:''}
+  <div class="row"><button class="ghost" id="pList" type="button">${t.mdList}</button></div>`;
  h+=`<p class="note">${t.mdKeyNote}</p><div class="row"><button class="pri" id="pSave" type="button">${t.mdSave}</button>${Providers.load()?`<button class="ghost" id="pOff" type="button">${t.mdOff}</button>`:''}</div><p class="note" id="pMsg" role="status">${UI.msg?esc(UI.msg):''}</p>`;
  return h}
 /* three model fields, one per tier, the same for both connection types */
@@ -100,10 +128,19 @@ function tierFields(d,ty,pre){const t=T();const A=ty==='anthropic';
  return `<h4>${t.mdTiers}</h4><p class="note">${A?t.mdTierNoteA:t.mdTierNote}</p>`+
   f('pQuick','quick',t.mdQuick,A?ANTH_TIER.quick:'')+f('pModel','model',A?t.mdModelA:t.mdModel,A?ANTH_TIER.default:pre.ph)+f('pMax','max',t.mdMax,A?ANTH_TIER.complex:'')+
   `<datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`}
+/* Each provider keeps what was typed for it (key, address, models) while the panel is open, so switching
+   providers never sends one provider's key or model ids to another. Only the connection that is saved is stored. */
+const slotOf=d=>d.type==='anthropic'?'anthropic':(d.preset||'custom');
+function stash(d){d.slots=d.slots||{};d.slots[slotOf(d)]={key:d.key||'',base:d.base||'',model:d.model||'',quick:d.quick||'',max:d.max||''}}
+function unstash(d){const s=(d.slots||{})[slotOf(d)];const p=d.type==='openai'?(PRESETS[d.preset]||{}):{};
+ d.key=s?s.key:'';d.model=s?s.model:(p.model||'');d.quick=s?s.quick:'';d.max=s?s.max:''}
 function bindModel(){if(LLM.sample)return;const t=T();const d=UI.draft;
  const read=()=>{for(const[id,k]of[['pKey','key'],['pBase','base'],['pModel','model'],['pQuick','quick'],['pMax','max']]){const el=$('#'+id,sheet);if(el)d[k]=el.value.trim()}};
- $$('[data-pty]',sheet).forEach(b=>b.onclick=()=>{read();d.type=b.dataset.pty;if(d.type==='openai'&&!d.preset){d.preset='ollama';d.base=d.base||PRESETS.ollama.base}UI.msg='';renderSheet()});
- $$('[data-pre]',sheet).forEach(b=>b.onclick=()=>{read();const p=PRESETS[b.dataset.pre];d.preset=b.dataset.pre;d.base=p.base;if(p.model)d.model=p.model;else if(d.model===PRESETS.deepseek.model)d.model='';UI.models=null;UI.msg='';renderSheet()});
+ $$('[data-pty]',sheet).forEach(b=>b.onclick=()=>{read();stash(d);d.type=b.dataset.pty;if(d.type==='openai'&&!d.preset)d.preset='openai';
+  d.base=d.type==='anthropic'?(d.slots?.anthropic?.base||''):(d.slots?.[d.preset]?.base||(PRESETS[d.preset]||{}).base||'');unstash(d);UI.models=null;UI.msg='';renderSheet()});
+ $$('[data-pre]',sheet).forEach(b=>b.onclick=()=>{read();const p=PRESETS[b.dataset.pre];stash(d);d.preset=b.dataset.pre;d.base=d.slots?.[d.preset]?.base||p.base;unstash(d);UI.models=null;UI.msg='';renderSheet()});
+ const ls=$('#pList',sheet);if(ls)ls.onclick=async()=>{read();if(!d.base){$('#pMsg',sheet).textContent=t.mdNeedBase;return}ls.disabled=true;$('#pMsg',sheet).textContent=t.mdListing;
+  const ms=await Providers.models({base:d.base,key:d.key});UI.models=ms;UI.msg=ms.length?t.mdModels(ms.length):t.mdNoList;renderSheet()};
  const off=$('#pOff',sheet);if(off)off.onclick=()=>{Providers.save(null);LLM.provider=null;LLM.cfg=null;UI.draft={type:'anthropic'};UI.msg=t.mdOffd;renderSheet();renderProv()};
  $('#pSave',sheet).onclick=async()=>{read();const c={type:d.type,key:d.key||'',base:d.base||'',model:d.model||'',quick:d.quick||'',max:d.max||'',preset:d.type==='openai'?(d.preset||'custom'):undefined};
   if(!Providers.ready(c)){$('#pMsg',sheet).textContent=t.mdNeed;return}

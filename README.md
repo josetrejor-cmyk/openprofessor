@@ -43,6 +43,8 @@ Open **Model** in the left menu. Sokra works with:
 | **LM Studio** (local) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
 | **OpenRouter**, **DeepSeek**, or any OpenAI-compatible server | The server address, a model id and usually a key | Anything with a `/chat/completions` endpoint that streams. |
 
+Like inside Claude, Sokra uses **three model levels**, and the Model panel lets you pick one model for each: **Quick** for instant responses and grading, **Standard** for lessons and explanations, **Maximum** for Pro paths, plan audits and mock exams. With the Anthropic API they default to Haiku 5.5, Sonnet 5.5 and Opus 5.5; with other servers, empty levels use the standard model. **Model usage** still lets you trade quality for cost across all tasks.
+
 Bigger models give better lessons and fairer grading. For local use, a model with strong instruction following and reliable JSON output works best; reasoning models are fine (their `<think>` text is hidden).
 
 **Inside Claude** (published as a Claude artifact), Sokra uses the viewer's Claude account automatically and saves progress to it. Nothing needs to be set up.

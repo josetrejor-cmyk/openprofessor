@@ -27,7 +27,7 @@ async text(prompt,o={}){const f=o.feat||'other',tier=tierFor(f,o.tier),t0=Date.n
    const opt={modelTier:tier,signal:ac.signal,onText:x=>{arm(60000);o.onText&&o.onText(x)},cache:false};if(pref.model)opt.model=pref.model;
    const sp=this.sample(prompt,opt);sp.catch(()=>{});const r=await Promise.race([sp,tp]).finally(()=>clearTimeout(to));Object.assign(e,{tier:r.modelTierApplied||tier,model:r.modelApplied||'',tout:tok(r.text.length),ok:true,trunc:!!r.truncated});return r.text}
   if(this.provider==='anthropic'||this.provider==='openai'){const r=await Providers.call(this.cfg,prompt,{tier,signal:o.signal,onText:o.onText,model:this.provider==='anthropic'?pref.model:''});
-   Object.assign(e,{tier:this.provider==='anthropic'?tier:'ext',model:r.model||'',tin:r.tin??e.tin,tout:r.tout??tok(r.text.length),exact:r.exact,ok:true,trunc:r.trunc});return r.text}
+   Object.assign(e,{tier,model:r.model||'',tin:r.tin??e.tin,tout:r.tout??tok(r.text.length),exact:r.exact,ok:true,trunc:r.trunc});return r.text}
   throw{code:'no_model'}}
  catch(err){e.err=err&&err.code||'error';throw err}
  finally{e.ms=Date.now()-t0;if(this.provider)Usage.add(e);const chip=$('#mchip');if(chip){chip.classList.remove('busy');chip.textContent=e.model||tierName(e.tier||e.req);chip.title=T().usageB}}},

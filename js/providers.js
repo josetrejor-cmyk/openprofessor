@@ -12,6 +12,8 @@ const PRESETS={
  custom:{name:'',base:'',key:true,ph:'model id'}};
 /* Anthropic: one model per tier; a specific model set in "Model usage" overrides them. */
 const ANTH_TIER={quick:'claude-haiku-5-5',default:'claude-sonnet-5-5',complex:'claude-opus-5-5'};
+/* the model a connection uses for a tier: quick = instant responses and grading, default = lessons, complex = Pro paths and mock exams */
+function tierModel(c,tier){const pick={quick:c.quick,default:c.model,complex:c.max}[tier];if(c.type==='anthropic')return pick||c.model||ANTH_TIER[tier]||ANTH_TIER.default;return pick||c.model}
 const ANTH_EFFORT={quick:'low',default:'medium',complex:'high'};
 /* models that accept server-side refusal fallbacks ("default" routing picks the fallback model) */
 const ANTH_FALLBACK=/^claude-(opus-5-5|sonnet-5-5|opus-5|fable-5-[12])$/;
@@ -35,7 +37,7 @@ const Providers={
   finally{clearTimeout(to)}},
 
  async anthropic(c,prompt,o,signal,tick){
-  const model=o.model||ANTH_TIER[o.tier]||ANTH_TIER.default;const gen5=/^claude-(opus|sonnet|haiku|fable|mythos)-5/.test(model);
+  const model=o.model||tierModel(c,o.tier);const gen5=/^claude-(opus|sonnet|haiku|fable|mythos)-5/.test(model);
   const body={model,max_tokens:o.maxTokens||(gen5?64000:8192),stream:true,messages:[{role:'user',content:prompt}]};
   if(gen5)body.output_config={effort:o.effort||ANTH_EFFORT[o.tier]||'medium'};
   const headers={'content-type':'application/json','x-api-key':c.key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
@@ -51,7 +53,7 @@ const Providers={
   if(stop==='refusal')throw{code:'refused'};out.trunc=stop==='max_tokens';out.exact=out.tin!=null&&out.tout!=null;return out},
 
  async openai(c,prompt,o,signal,tick){
-  const model=(o.tier==='quick'&&c.quick)?c.quick:c.model;
+  const model=tierModel(c,o.tier);
   const headers={'Content-Type':'application/json'};if(c.key)headers.Authorization='Bearer '+c.key;
   const body={model,messages:[{role:'user',content:prompt}],stream:true,temperature:.4,max_tokens:o.maxTokens||8192};
   const res=await fetch(c.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers,body:JSON.stringify(body),signal});
@@ -83,25 +85,32 @@ function modelHTML(){const t=T();
  const pre=PRESETS[d.preset||'custom']||PRESETS.custom;
  let h=`<p class="note">${t.mdWhat}</p><div class="opts" role="radiogroup" aria-label="${esc(t.mdT)}">${[['anthropic',t.mdAnth,t.mdAnthD],['openai',t.mdOai,t.mdOaiD]].map(([k,a,b])=>`<button class="opt" type="button" role="radio" data-pty="${k}" aria-checked="${ty===k}" aria-pressed="${ty===k}"><span class="optx"><b>${a}</b><span class="note">${b}</span></span></button>`).join('')}</div>`;
  if(ty==='anthropic')h+=`<label class="note" for="pKey">${t.mdKey}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(d.key||'')}">
-  <details class="dtab"><summary>${t.mdAdv}</summary><label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="https://api.anthropic.com" value="${esc(d.base||'')}"></details>`;
+  <details class="dtab"><summary>${t.mdAdv}</summary><label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="https://api.anthropic.com" value="${esc(d.base||'')}"></details>
+  ${tierFields(d,ty,pre)}`;
  else h+=`<div class="readings" role="group" aria-label="${esc(t.mdBase)}">${Object.entries(PRESETS).map(([k,p])=>`<button class="chip" type="button" data-pre="${k}" aria-pressed="${(d.preset||'custom')===k}">${esc(p.name||t.mdOther)}</button>`).join('')}</div>
   <label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(d.base||'')}">
   <label class="note" for="pKey">${pre.key?t.mdKey:t.mdKeyOpt}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" value="${esc(d.key||'')}">
-  <label class="note" for="pModel">${t.mdModel}</label><input class="field" id="pModel" list="pModels" autocomplete="off" spellcheck="false" placeholder="${esc(pre.ph)}" value="${esc(d.model||'')}"><datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-  <label class="note" for="pQuick">${t.mdQuick}</label><input class="field" id="pQuick" list="pModels" autocomplete="off" spellcheck="false" value="${esc(d.quick||'')}">
+  ${tierFields(d,ty,pre)}
   ${d.preset==='ollama'?`<p class="note">${t.mdOllama}</p>`:d.preset==='lmstudio'?`<p class="note">${t.mdLms}</p>`:''}`;
  h+=`<p class="note">${t.mdKeyNote}</p><div class="row"><button class="pri" id="pSave" type="button">${t.mdSave}</button>${Providers.load()?`<button class="ghost" id="pOff" type="button">${t.mdOff}</button>`:''}</div><p class="note" id="pMsg" role="status">${UI.msg?esc(UI.msg):''}</p>`;
  return h}
+/* three model fields, one per tier, the same for both connection types */
+function tierFields(d,ty,pre){const t=T();const A=ty==='anthropic';
+ const f=(id,k,lab,ph)=>`<label class="note" for="${id}">${lab}</label><input class="field" id="${id}" list="pModels" autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(d[k]||'')}">`;
+ return `<h4>${t.mdTiers}</h4><p class="note">${A?t.mdTierNoteA:t.mdTierNote}</p>`+
+  f('pQuick','quick',t.mdQuick,A?ANTH_TIER.quick:'')+f('pModel','model',A?t.mdModelA:t.mdModel,A?ANTH_TIER.default:pre.ph)+f('pMax','max',t.mdMax,A?ANTH_TIER.complex:'')+
+  `<datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`}
 function bindModel(){if(LLM.sample)return;const t=T();const d=UI.draft;
- const read=()=>{for(const[id,k]of[['pKey','key'],['pBase','base'],['pModel','model'],['pQuick','quick']]){const el=$('#'+id,sheet);if(el)d[k]=el.value.trim()}};
+ const read=()=>{for(const[id,k]of[['pKey','key'],['pBase','base'],['pModel','model'],['pQuick','quick'],['pMax','max']]){const el=$('#'+id,sheet);if(el)d[k]=el.value.trim()}};
  $$('[data-pty]',sheet).forEach(b=>b.onclick=()=>{read();d.type=b.dataset.pty;if(d.type==='openai'&&!d.preset){d.preset='ollama';d.base=d.base||PRESETS.ollama.base}UI.msg='';renderSheet()});
  $$('[data-pre]',sheet).forEach(b=>b.onclick=()=>{read();const p=PRESETS[b.dataset.pre];d.preset=b.dataset.pre;d.base=p.base;if(p.model)d.model=p.model;else if(d.model===PRESETS.deepseek.model)d.model='';UI.models=null;UI.msg='';renderSheet()});
  const off=$('#pOff',sheet);if(off)off.onclick=()=>{Providers.save(null);LLM.provider=null;LLM.cfg=null;UI.draft={type:'anthropic'};UI.msg=t.mdOffd;renderSheet();renderProv()};
- $('#pSave',sheet).onclick=async()=>{read();const c={type:d.type,key:d.key||'',base:d.base||'',model:d.model||'',quick:d.quick||'',preset:d.type==='openai'?(d.preset||'custom'):undefined};
+ $('#pSave',sheet).onclick=async()=>{read();const c={type:d.type,key:d.key||'',base:d.base||'',model:d.model||'',quick:d.quick||'',max:d.max||'',preset:d.type==='openai'?(d.preset||'custom'):undefined};
   if(!Providers.ready(c)){$('#pMsg',sheet).textContent=t.mdNeed;return}
   const btn=$('#pSave',sheet);btn.disabled=true;$('#pMsg',sheet).textContent=t.mdTesting;
-  try{const r=await Providers.call(c,'Reply with the single word OK.',{tier:'quick',maxTokens:c.type==='anthropic'?256:32});
-   Providers.save(c);LLM.cfg=c;LLM.provider=c.type;UI.msg=t.mdOk(r.model||c.model);
+  try{const seen=new Set(),names=[];for(const tier of['quick','default','complex']){const m=tierModel(c,tier);if(seen.has(m))continue;seen.add(m);
+    try{const r=await Providers.call(c,'Reply with the single word OK.',{tier,maxTokens:c.type==='anthropic'?256:32});names.push(r.model||m)}catch(e){e.detail=(e.detail?e.detail+'; ':'')+m;throw e}}
+   Providers.save(c);LLM.cfg=c;LLM.provider=c.type;UI.msg=t.mdOk(names.join(', '));
    if(c.type==='openai'){const ms=await Providers.models(c);if(ms.length){UI.models=ms;UI.msg+=' '+t.mdModels(ms.length)}}
-   renderSheet();renderProv();toast(t.mdOk(r.model||c.model))}
+   renderSheet();renderProv();toast(t.mdOk(names.join(', ')))}
   catch(e){UI.msg=t.mdFail+' '+errMsg(e);renderSheet()}}}

@@ -1,0 +1,106 @@
+# Sokra
+
+**A Socratic tutor that turns any subject into a path and makes you prove each idea.**
+
+Type what you want to learn, or attach your own notes. Sokra maps the ideas you cannot skip, teaches each one in short steps on a chalkboard, and then asks you to apply it to a new case without help. An idea counts as learned only when you do that. Reading it does not count.
+
+*En español: [ver abajo](#en-español).*
+
+## What it does
+
+- **Three ways to study.** A quick session of 3 to 6 ideas; a full path from beginner to expert in 4 levels, with level exams and spaced review; or a Pro path built from the published content of professional credentials (competency blueprint, case labs, mock exams, readiness by domain).
+- **Your own material.** Attach a PDF, text or Markdown file. Definitions then come only from it, with page citations, and every quote is checked against the source.
+- **Proof, not reading.** Each idea ends with a check question and a transfer question on a case that looks nothing like the example. Wrong answers get one Socratic hint, then a direct explanation with a different example.
+- **An error ledger.** Each miss is diagnosed (wrong model, missing prerequisite, slip, misread). Open errors steer your next questions until you beat them.
+- **Figures that check out.** Numbers in questions are recomputed before you see them. A lesson whose figures do not add up is written again once and then flagged; an exam or review question that fails the check is dropped.
+- **Visuals, not decoration.** Charts, tables, flows, decision trees and small calculators with sliders, chosen by the tutor only when they help.
+- **Audio lessons.** A spoken version of each lesson, read by your browser.
+- **Easier-to-read mode** (ADHD-friendly), **English and Spanish**, light and dark themes, keyboard shortcuts.
+- **No server, no account.** Sokra is a static page. Your progress stays in your browser (or in your Claude account when it runs inside Claude). Backups are one JSON file.
+
+## Run it
+
+Sokra is plain HTML, CSS and JavaScript with no build step. Serve the folder with any static server:
+
+```
+python -m http.server 8000
+```
+
+Then open <http://localhost:8000>. (Opening `index.html` straight from disk mostly works, but PDF reading and local models need a real `http://` address.)
+
+To publish it, put the folder on GitHub Pages, Netlify, Cloudflare Pages or any static host.
+
+## Connect a model
+
+Open **Model** in the left menu. Sokra works with:
+
+| Option | What you need | Notes |
+|---|---|---|
+| **Anthropic API** | An API key from the Anthropic Console | Each task gets the model it needs: Claude Haiku 5.5 to grade, Claude Sonnet 5.5 to teach, Claude Opus 5.5 for Pro plans. You can pin one model in **Model usage**. |
+| **Ollama** (local) | Ollama running on your computer | Start it with `OLLAMA_ORIGINS` set to the page's address and a context of at least 16k tokens: `OLLAMA_CONTEXT_LENGTH=16384`. A shorter context cuts Sokra's prompts without warning. |
+| **LM Studio** (local) | LM Studio's local server | Turn on CORS in the server settings; load the model with at least 16k tokens of context. |
+| **OpenRouter**, **DeepSeek**, or any OpenAI-compatible server | The server address, a model id and usually a key | Anything with a `/chat/completions` endpoint that streams. |
+
+Bigger models give better lessons and fairer grading. For local use, a model with strong instruction following and reliable JSON output works best; reasoning models are fine (their `<think>` text is hidden).
+
+**Inside Claude** (published as a Claude artifact), Sokra uses the viewer's Claude account automatically and saves progress to it. Nothing needs to be set up.
+
+### Privacy
+
+- Your API key is stored only in your browser (`localStorage`) and is sent only to the address you typed.
+- Lessons, answers and your attached material go to the model you chose, and nowhere else.
+- There is no analytics and no backend.
+
+## Project layout
+
+```
+index.html          the page shell
+css/sokra.css       all styles (design tokens, layout, components)
+js/                 the app, as classic scripts loaded in order by index.html
+  migrate.js        one-time move of data saved under the old "may." names
+  i18n.js           every interface string, English and Spanish
+  util.js           escaping, Markdown, math (KaTeX) and a safe formula evaluator
+  store.js          saving: your Claude account or this browser
+  providers.js      Anthropic API and OpenAI-compatible connections, Model panel
+  llm.js            the model call used by every feature, usage ledger
+  material.js       reading PDFs and text, retrieval of relevant pages
+  prompts.js        every prompt the tutor sends
+  visuals.js        chart, table, flow, tree, hierarchy, KPI and calculator visuals
+  practice.js       figure verification and guided practice
+  ledger.js         the error ledger
+  cards.js          turning a model reply into a lesson card
+  state.js, shell.js, home.js, session.js, course.js, runner.js, render.js,
+  audio.js, wayfinding.js, boot.js
+                    screens, navigation and start-up
+lib/                KaTeX and pdf.js (see THIRD_PARTY_NOTICES.md)
+dev/                tools for working on Sokra without a real model
+```
+
+The scripts share one global scope on purpose, so there is nothing to build. Load order matters and lives in `index.html`.
+
+## Working on Sokra
+
+You can click through every screen without an API key:
+
+- **Fake model in the page:** open the browser console on Sokra and run `await import('./dev/mock-model.js')`.
+- **Fake model server** (tests the real streaming code for both APIs): `node dev/mock-server.mjs`, then in **Model** choose *OpenAI-compatible* with address `http://localhost:8790/v1`, or *Anthropic API* with key `test-key` and the advanced address `http://localhost:8790`.
+
+Each model call names its task (`feat: 'lesson'`, `'grading'`, …), which picks the model tier and labels the usage ledger. New prompts go in `js/prompts.js`; new interface text goes in both languages in `js/i18n.js`.
+
+Contributions are welcome: open an issue first for anything large.
+
+## License
+
+[MIT](LICENSE). Bundled libraries keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+## En español
+
+**Sokra es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
+
+- **Para usarlo:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
+- **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
+- **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.
+- **Ollama:** inícialo con `OLLAMA_ORIGINS` igual a la dirección de la página y `OLLAMA_CONTEXT_LENGTH=16384` o más.
+- **Para contribuir:** lee la sección *Working on Sokra*; los textos de la interfaz van en los dos idiomas en `js/i18n.js`.

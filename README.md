@@ -10,6 +10,12 @@ Type what you want to learn, or attach your own notes. OpenProfessor maps the id
 
 *En español: [ver abajo](#en-español).*
 
+| Each idea is taught in short steps, with visuals when they help | Then you prove it on a new case, and a wrong answer gets one Socratic hint |
+|---|---|
+| ![A lesson step about compound interest, with a chart comparing compound and simple interest](assets/shot-lesson.png) | ![A question on the chalkboard with a diagnosis of the learner's mistake and a hint](assets/shot-question.png) |
+| **A full path, beginner to expert, in four levels** | **Start from any question or your own notes** |
+| ![A study path for SQL with levels, modules and prerequisites](assets/shot-path.png) | ![The home screen: "What do you want to learn?" on a chalkboard](assets/shot-home.png) |
+
 ## What it does
 
 - **Three ways to study.** A quick session of 3 to 6 ideas; a full path from beginner to expert in 4 levels, with level exams and spaced review; or a Pro path built from the published content of professional credentials (competency blueprint, case labs, mock exams, readiness by domain).
@@ -101,7 +107,7 @@ You can click through every screen without an API key:
 
 Each model call names its task (`feat: 'lesson'`, `'grading'`, …), which picks the model tier and labels the usage ledger. New prompts go in `js/prompts.js`; new interface text goes in both languages in `js/i18n.js`.
 
-Contributions are welcome: open an issue first for anything large.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an issue first for anything large. Issues labelled [good first issue](https://github.com/josetrejor-cmyk/openprofessor/labels/good%20first%20issue) are a good place to start.
 
 ## License
 

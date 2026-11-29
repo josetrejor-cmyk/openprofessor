@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- Source of the README screenshots in assets/. Serve the repo (python -m http.server 8766) and render, for example:
+     chrome --headless --hide-scrollbars --window-size=1280,860 --virtual-time-budget=20000 --screenshot=assets/shot-lesson.png "http://localhost:8766/dev/brand/shot.html?scene=lesson"
+     Scenes: home, lesson, question, path. The model is faked with fixed English answers; nothing leaves the machine. -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style></head>
+<body><iframe id="f" src="../../index.html"></iframe>
+<script>
+const scene=new URLSearchParams(location.search).get('scene')||'home';
+const w=ms=>new Promise(r=>setTimeout(r,ms));
+const MAP=['{"t":"meta","title":"Compound interest","scope":"How money grows when interest earns interest.","readings":[]}',
+ '{"t":"idea","label":"Interest earns interest","kind":"core","apply":"compute a balance after n years"}',
+ '{"t":"idea","label":"Rate and period must match","kind":"exception","apply":"convert a yearly rate to monthly"}',
+ '{"t":"idea","label":"The rule of 72","kind":"core","apply":"estimate doubling time"}',
+ '{"t":"pending","items":["Continuous compounding"]}'].join('\n');
+const CARD=JSON.stringify({format:'example',title:'Interest earns interest',
+ beats:[{text:'With compound interest, each year you earn interest **on last year\'s interest too**. The gap with simple interest grows every year.',
+  visual:{type:'chart',kind:'line',title:'Balance of $1,000 at 10% a year',unit:'$',x:['Year 0','Year 5','Year 10','Year 15','Year 20'],series:[{name:'Compound',values:[1000,1611,2594,4177,6727]},{name:'Simple',values:[1000,1500,2000,2500,3000]}],data:'illustrative'}},
+  {text:'The formula is \\(A = P(1+r)^n\\).',tap:{q:'Year 2 interest is computed on…',options:['the original $1,000 only','$1,000 plus year 1 interest'],correct:1,why:'Interest is added to the balance.'}}],
+ example:{setup:'You invest $1,000 at 10%.',steps:['Year 1: $1,100','Year 2: $1,210'],result:'After 2 years: $1,210'},
+ check:{prompt:'You put $500 in an account paying 10% a year, compounded yearly. How much is there after 2 years, and why is it more than $600?',kind:'open',answer:'$605: year 2 earns interest on $550.',misconceptions:['simple interest'],figures:[{label:'balance',expr:'500*1.1*1.1',value:605}]},
+ transfer:{prompt:'A town of 10,000 people grows 3% a year. About how many in 2 years?',kind:'open',answer:'10,609',misconceptions:[],figures:[{label:'p',expr:'10000*1.03*1.03',value:10609}]}});
+const PATH=['{"t":"meta","title":"SQL for data analysis","target":"Answer real business questions with SQL: joins, aggregates, window functions and checks a reviewer would run."}',
+ '{"t":"level","n":1,"name":"Foundations","capstone":"A sales report from three tables"}',
+ '{"t":"module","id":"m1","level":1,"title":"SELECT, WHERE and ORDER BY","outcome":"You will be able to filter and sort a table to answer a question","topics":["a"],"prereqs":[]}',
+ '{"t":"module","id":"m2","level":1,"title":"Joins without duplicates","outcome":"You will be able to combine tables and spot row explosions","topics":["b"],"prereqs":["m1"]}',
+ '{"t":"module","id":"m3","level":1,"title":"GROUP BY and aggregates","outcome":"You will be able to summarise data by category","topics":["c"],"prereqs":["m2"]}',
+ '{"t":"level","n":2,"name":"Intermediate","capstone":"Cohort retention analysis"}',
+ '{"t":"module","id":"m4","level":2,"title":"Window functions","outcome":"You will be able to rank and compute running totals","topics":["d"],"prereqs":["m3"]}',
+ '{"t":"module","id":"m5","level":2,"title":"NULLs and edge cases","outcome":"You will be able to avoid silent wrong answers","topics":["e"],"prereqs":["m3"]}'].join('\n');
+function respond(p){
+ if(p.includes('Design the map of ONE session'))return MAP;
+ if(p.includes('Create ONE card'))return CARD;
+ if(p.includes("Evaluate a learner's answer"))return JSON.stringify({verdict:'partial',diagnosis:'You applied 10% to the original $500 both years.',hint:'In year 2, what amount is the 10% applied to?',affirm:'',etype:'model',belief:'Believes interest is always computed on the original principal.'});
+ if(p.includes('curriculum designer'))return PATH;
+ if(p.includes('expert examiner in'))return JSON.stringify({missing:[]});
+ return '{}'}
+document.getElementById('f').onload=async()=>{const W=document.getElementById('f').contentWindow,D=W.document;await w(600);
+ try{W.localStorage.clear()}catch(e){}
+ const A=W.__openprofessor;A.setLang('en');
+ A.LLM.provider='claude';A.LLM.sample=async(prompt,opt)=>{const t=respond(prompt);opt.onText&&opt.onText({text:t,delta:t});return{text:t,modelTierApplied:opt.modelTier}};
+ W.document.querySelector('[data-th=light]').click();
+ const goal=(t,mode)=>{D.querySelector(`[data-mode=${mode}]`).click();const g=D.getElementById('goal');g.value=t;g.dispatchEvent(new W.Event('input'))};
+ if(scene==='home'){const g=D.getElementById('goal');g.placeholder='How does compound interest work?';return}
+ if(scene==='path'){goal('SQL for data analysis','route');D.getElementById('startB').click();await w(1500);return}
+ goal('How does compound interest work?','quick');D.getElementById('startB').click();await w(1500);
+ if(scene==='lesson')return;
+ const pri=D.getElementById('pri');pri.click();await w(200);D.querySelector('[data-tap="1"]').click();await w(150);pri.click();await w(200);pri.click();await w(200);pri.click();await w(200);
+ let k=0;while(!D.getElementById('ans')&&k++<6){pri.click();await w(200)}
+ const ta=D.getElementById('ans');ta.value='$600, because 10% of $500 is $50 each year';ta.dispatchEvent(new W.Event('input'));pri.click();await w(800);W.scrollTo(0,250)};
+</script></body></html>

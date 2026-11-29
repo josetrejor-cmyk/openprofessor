@@ -641,3 +641,6 @@ input[type=range]{accent-color:var(--acc2)}
 /* ===== option cards with a title and a description (Model and Model usage panels) ===== */
 .opt .optx{display:grid;gap:2px;text-align:left}.opt .optx .note{font-size:13px;line-height:1.45}
 .sheet .field+label,.sheet .field+.dtab,.sheet .readings+label{display:block;margin-top:12px}.sheet label.note{display:block;margin:12px 0 4px}
+
+/* ===== home: with no breadcrumb in the top bar, the theme and language controls still sit at the right ===== */
+body[data-view=home] .top .sp{flex:1 1 auto}

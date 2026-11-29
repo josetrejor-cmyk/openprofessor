@@ -1,0 +1,39 @@
+name: Bug report / Reportar un error
+description: Something does not work as expected. / Algo no funciona como debería.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / ¿Qué pasó?
+      description: Include the exact message you saw, if any. / Incluye el mensaje exacto que viste, si hubo.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Pasos para reproducirlo
+      placeholder: |
+        1. Model: OpenAI-compatible, preset Gemini, model …
+        2. Mode: Full path, topic "…"
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Provider and model / Proveedor y modelo
+      placeholder: e.g. DeepSeek deepseek-chat, Ollama qwen3:14b, inside Claude
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device / Navegador y dispositivo
+      placeholder: e.g. Chrome 140 on Windows, Safari on iPhone
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console errors (optional) / Errores de la consola (opcional)
+      description: Never paste your API key. / Nunca pegues tu API key.
+      render: text

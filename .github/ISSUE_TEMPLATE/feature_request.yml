@@ -1,0 +1,19 @@
+name: Idea or request / Idea o petición
+description: Suggest something new or better. / Sugiere algo nuevo o mejor.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / ¿Qué intentas hacer?
+      description: Describe the learning situation, not only the feature. / Describe la situación de aprendizaje, no solo la función.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help? / ¿Qué ayudaría?
+  - type: textarea
+    id: else
+    attributes:
+      label: Anything else? / ¿Algo más?

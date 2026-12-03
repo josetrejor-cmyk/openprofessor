@@ -78,3 +78,16 @@ function shapeObjs(o,hint,emit){if(!o||typeof o!=='object')return;if(Array.isArr
  emit(r)}
 /* added to a prompt when the first reply could not be read */
 const STRICT_RETRY='\n\nIMPORTANT: the previous reply could not be read. Output ONLY the JSON records described above, each one a complete compact JSON object on its own single line. No markdown, no code fences, no list brackets, no other text.';
+
+/* ================= Socratic guards ================= */
+/* The learner says they are stuck ("no entiendo", "I don't get it", "?") instead of answering. */
+const STUCK_RE=/^\s*(?:\?+|no\s+(?:lo\s+)?(?:entiendo|entend[ií]|s[eé]|tengo\s+idea|comprendo)|ni\s+idea|no\s+me\s+queda\s+claro|i\s+(?:don'?t|do\s+not)\s+(?:get\s+it|understand|know)|idk|no\s+idea|not\s+sure|i'?m\s+(?:lost|stuck)|help|ayuda|estoy\s+perdid[oa])[\s.!?¿¡]*$/i;
+function isStuck(a){return typeof a==='string'&&(a.trim().length<3||STUCK_RE.test(a.trim()))}
+/* True when a hint gives the answer away: a figure of the expected answer that the question does not
+   already show, the text of the correct option, or six or more words in a row from the expected answer. */
+function hintLeaks(hint,q){if(!hint||!q)return false;const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const h=norm(hint),pr=norm(q.prompt+' '+(q.options||[]).join(' '));
+ const nums=x=>(x.replace(/(\d),(?=\d{3}\b)/g,'$1').match(/\d+(?:[.,]\d+)?/g)||[]).map(n=>n.replace(',','.'));const inP=new Set(nums(pr)),inH=new Set(nums(h));
+ const ansNums=nums(norm(q.answer)).concat((q.figures||[]).map(f=>String(f.value))).filter(n=>n.replace(/\D/g,'').length>=2&&!inP.has(n));
+ if(ansNums.some(n=>inH.has(n)))return true;
+ if(q.kind==='choice'&&q.options&&q.options[q.correct]){const o=norm(q.options[q.correct]).trim();if(o.length>=4&&h.includes(o))return true}
+ const w=norm(q.answer).match(/[\p{L}\p{N}]+/gu)||[],hw=' '+(h.match(/[\p{L}\p{N}]+/gu)||[]).join(' ')+' ';for(let i=0;i+6<=w.length;i++)if(hw.includes(' '+w.slice(i,i+6).join(' ')+' '))return true;return false}

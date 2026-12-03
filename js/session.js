@@ -28,7 +28,7 @@ inflight[id]=(async()=>{const it=sess.ideas.find(x=>x.id===id);const pages=sess.
 let weak=null;for(let k=0;k<2;k++){try{const raw=await LLM.json(pCard(sess,it,pages,revisit),{feat:'lesson',tier:'default'});const c=normCard(raw,pages.length?(await matPages(sess.matId)):null);if(k===0&&(c.check.vstate==='bad'||c.transfer.vstate==='bad')){weak=c;continue}sess.cards[id]=c;save(sess);return c}catch(e){lastErr=e;if(!e||e.code!=='invalid_json')break}}if(weak){sess.cards[id]=weak;save(sess);return weak}{}throw lastErr})().finally(()=>delete inflight[id]);return inflight[id]}
 function prefetch(){if(!S||S.done)return;const nx=S.order[S.pos+1];if(nx&&!S.cards[nx]&&!inflight[nx])getCard(nx).catch(()=>{})}
 async function enterIdea(keepCur){const id=S.order[S.pos];if(!id)return finish();const revisit=S.order.indexOf(id)<S.pos;
-if(!keepCur||!S.cur||S.cur.id!==id)S.cur={id,phase:'learn',bi:0,taps:{},tries:[],helped:false,fb:null,draft:'',pick:null,step:0,ppick:null,teach:null,q:S.cards[id]?.check||null,revisit};
+if(!keepCur||!S.cur||S.cur.id!==id)S.cur={id,phase:'learn',bi:0,taps:{},tries:[],hints:[],stuckN:0,helped:false,fb:null,draft:'',pick:null,step:0,ppick:null,teach:null,q:S.cards[id]?.check||null,revisit};
 busy={k:'card'};render();
 try{const c=await getCard(id,S.cur.revisit);if(!S||S.order[S.pos]!==id)return;if(!S.cur.q)S.cur.q=c.check;setSt(id,'seen');busy=null;save(S,true);render();prefetch()}
 catch(e){busy=null;showErr(e,()=>enterIdea(true))}}
@@ -37,20 +37,20 @@ if(fr.length){S.revisit.push(...fr);fr.forEach(id=>delete S.cards[id]);S.order.p
 S.done=true;S.cur=null;save(S,true);if(S.courseId)syncCourse(S);render()}
 async function answer(){const c=S.cur,q=c.q;const ans=q.kind==='choice'?c.pick:c.draft.trim();if(ans===null||ans==='')return;
 const shown=q.kind==='choice'?q.options[ans]:ans;busy={k:'eval'};render();let r;
-try{if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else r=await LLM.json(pEval(S.ul,idea(c.id).label,q,shown,c.tries),{feat:'grading',tier:S.pro?'default':'quick'})}
+try{if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else{const stuck=isStuck(shown),go=o=>LLM.json(pEval(S.ul,idea(c.id).label,q,shown,c.tries,false,{hints:c.hints||[],stuck,...o}),{feat:'grading',tier:S.pro?'default':'quick'});r=await go();if(r.verdict!=='correct'&&hintLeaks(r.hint,q)){try{r=await go({leak:true})}catch(e){}if(hintLeaks(r.hint,q))r.hint=''}if(stuck){r.verdict='wrong';r.etype='';r.belief='';r.stuck=true}}}
 catch(e){busy=null;return showErr(e,answer,true)}
 busy=null;const v=['correct','partial','wrong'].includes(r.verdict)?r.verdict:'wrong';
 if(v==='correct'){c.fb={t:'ok',affirm:str(r.affirm,400)};
 if(c.phase==='transfer'){if(!c.helped){setSt(c.id,'mastered');c.fb.mastered=true;Ledger.win(S.courseId||S.id,idea(c.id).label).then(n=>{if(n)toast(T().lgBeat)}).catch(()=>{})}else{setSt(c.id,'friction');c.fb.helpedT=true}c.phase='done'}else c.phase=c.phase+'-ok'}
-else{c.tries.push(String(shown));c.helped=true;if(r.diagnosis)S.confusions=(S.confusions||[]).concat(str(r.diagnosis,200)).slice(-8);setSt(c.id,'friction');
-c.fb={t:'hint',v,diag:str(r.diagnosis,300),hint:str(r.hint,400),et:LTYPES.includes(r.etype)?r.etype:''};Ledger.add({type:r.etype,belief:r.belief,idea:idea(c.id).label,topic:(C&&C.id===S.courseId&&C.title)||S.title||S.goal,scope:S.courseId||S.id}).catch(()=>{});if(q.kind==='open')c.draft='';c.pick=null;
+else{if(r.stuck)c.stuckN=(c.stuckN||0)+1;if(!r.stuck||c.stuckN>=3)c.tries.push(String(shown));c.helped=true;if(r.diagnosis&&!r.stuck)S.confusions=(S.confusions||[]).concat(str(r.diagnosis,200)).slice(-8);setSt(c.id,'friction');
+c.fb={t:'hint',v,diag:str(r.diagnosis,300),hint:str(r.hint,400),et:LTYPES.includes(r.etype)?r.etype:''};if(c.fb.hint)c.hints=(c.hints||[]).concat(c.fb.hint).slice(-4);if(!r.stuck)Ledger.add({type:r.etype,belief:r.belief,idea:idea(c.id).label,topic:(C&&C.id===S.courseId&&C.title)||S.title||S.goal,scope:S.courseId||S.id}).catch(()=>{});if(q.kind==='open')c.draft='';c.pick=null;
 if(c.tries.length>=2){if(c.phase==='retry'){c.phase='done';c.fb={t:'reveal'};save(S,true);return render()}save(S,true);return teach()}}
 save(S,true);render()}
 async function teach(){const c=S.cur;busy={k:'teach'};render();const pages=S.matId?retrieve(await matPages(),idea(c.id).label,3,9000):[];
 try{const r=await LLM.json(pTeach(S,idea(c.id),c.q,c.tries,pages),{feat:'teach',tier:'default'});const nq=normQ(r.question);
 c.teach={text:str(r.explanation,1600),visual:normVis(r.visual)};c.helped=true;setSt(c.id,'friction');c.fb={t:'teach'};
-if(nq){c.q=nq;c.phase='retry';c.tries=[];c.draft='';c.pick=null}else c.phase='done';busy=null;save(S,true);render()}
+if(nq){c.q=nq;c.phase='retry';c.tries=[];c.hints=[];c.stuckN=0;c.draft='';c.pick=null}else c.phase='done';busy=null;save(S,true);render()}
 catch(e){busy=null;showErr(e,teach)}}
-function toTransfer(skip){const c=S.cur;c.q=S.cards[c.id].transfer;c.phase='transfer';c.tries=[];c.fb=null;c.draft='';c.pick=null;c.teach=null;c.helped=false;if(skip)c.skipped=true;save(S,true);render();scrollTo({top:0,behavior:'smooth'})}
+function toTransfer(skip){const c=S.cur;c.q=S.cards[c.id].transfer;c.phase='transfer';c.tries=[];c.hints=[];c.stuckN=0;c.fb=null;c.draft='';c.pick=null;c.teach=null;c.helped=false;if(skip)c.skipped=true;save(S,true);render();scrollTo({top:0,behavior:'smooth'})}
 function nextIdea(){audStop();S.pos++;S.cur=null;S.sheet=null;save(S,true);enterIdea();scrollTo({top:0,behavior:'smooth'})}
 function giveUp(){const c=S.cur;c.phase='done';c.fb={t:'reveal'};setSt(c.id,'friction');save(S,true);render()}

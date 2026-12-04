@@ -1,7 +1,13 @@
 /* OpenProfessor · visuals.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= normalizers ================= */
-function normQ(q){if(!q||!q.prompt)return null;const o={prompt:str(q.prompt,900),kind:q.kind==='choice'?'choice':'open',options:Array.isArray(q.options)?q.options.map(x=>str(x,300)).filter(Boolean).slice(0,5):[],correct:Number.isInteger(+q.correct)?+q.correct:-1,answer:str(q.answer,900),misconceptions:Array.isArray(q.misconceptions)?q.misconceptions.map(x=>str(x,200)).slice(0,4):[]};
-if(o.kind==='choice'&&(o.options.length<2||o.correct<0||o.correct>=o.options.length)){o.kind='open';o.options=[]}const vf=verifyFigs(q.figures);if(vf){o.figures=vf.figs;o.vstate=vf.state}return o}
+function normQ(q,ctx){if(!q||!q.prompt)return null;const o={prompt:str(q.prompt,900),kind:q.kind==='choice'?'choice':'open',options:Array.isArray(q.options)?q.options.map(x=>str(x,300)).filter(Boolean).slice(0,5):[],correct:Number.isInteger(+q.correct)?+q.correct:-1,answer:str(q.answer,900),misconceptions:Array.isArray(q.misconceptions)?q.misconceptions.map(x=>str(x,200)).slice(0,4):[]};
+if(o.kind==='choice'&&(o.options.length<2||o.correct<0||o.correct>=o.options.length)){o.kind='open';o.options=[]}const vf=verifyFigs(q.figures);if(vf){o.figures=vf.figs;o.vstate=vf.state}
+/* the right option must appear exactly once: a duplicate of it, in words or as the same number, makes the item unscorable */
+if(o.kind==='choice'){const k=o.options.map(x=>{const n=optNum(x);return isFinite(n)?'#'+n:norm(x)});if(k.filter(x=>x===k[o.correct]).length>1)o.bad=['the correct option appears more than once']}
+/* ctx.data: the question's tables, checked and computed in dataq.js; ctx.tables: tables shown next to it, for the claim check */
+if(q.calc){const d=normData(q.data)||(ctx&&ctx.data)||null;dqApply(o,q,d)}
+else if(ctx&&ctx.tables&&ctx.tables.length){const p=claimIssues(o.prompt,ctx.tables,o.kind==='choice'?o.options:null);if(p.length)o.bad=(o.bad||[]).concat(p)}
+return o}
 /* ================= visual language: typed visuals the tutor can request, drawn here ================= */
 const VTYPES=['chart','table','flow','timeline','tree','hierarchy','kpis','calc'];
 const num=v=>v===null||v===undefined||v===''?null:(isFinite(+v)?+v:null);

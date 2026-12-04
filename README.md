@@ -6,26 +6,29 @@
 
 Type what you want to learn, or attach your own notes. OpenProfessor maps the ideas you cannot skip, teaches each one in short steps on a chalkboard, and then asks you to apply it to a new case without help. An idea counts as learned only when you do that. Reading it does not count.
 
-**Try it now: <https://openprofessor.org/>** (open **Model** in the menu and connect your own model).
+**Try it now: <https://openprofessor.org/>**. **Try a sample lesson** works right away, with no key and no model; for your own topic, connect your own model.
 
 *En español: [ver abajo](#en-español).*
 
 | Each idea is taught in short steps, with visuals when they help | Then you prove it on a new case, and a wrong answer gets one Socratic hint |
 |---|---|
 | ![A lesson step about compound interest, with a chart comparing compound and simple interest](assets/shot-lesson.png) | ![A question on the chalkboard with a diagnosis of the learner's mistake and a hint](assets/shot-question.png) |
-| **A full path, beginner to expert, in four levels** | **Start from any question or your own notes** |
+| **A guided course in four levels** | **Start from any question or your own notes** |
 | ![A study path for SQL with levels, modules and prerequisites](assets/shot-path.png) | ![The home screen: "What do you want to learn?" on a chalkboard](assets/shot-home.png) |
 
 ## What it does
 
-- **Three ways to study.** A quick session of 3 to 6 ideas; a full path from beginner to expert in 4 levels, with level exams and spaced review; or a Pro path built from the published content of professional credentials (competency blueprint, case labs, mock exams, readiness by domain).
+- **A sample lesson that needs nothing.** A short lesson on why a SQL join can inflate a total, written in advance and graded in the page: a prediction, a hint aimed at the likely mistake, and a new case in another domain. No key, no model, no network calls.
+- **Three ways to study.** A quick session of 3 to 6 ideas; a guided course in 4 levels with lessons, practice, level exams and spaced review; or exam prep, built from the published content outline of a professional credential (case labs, mock exams, readiness by area). Exam prep prepares you; it does not grant or replace a credential.
 - **Your own material.** Attach a PDF, text or Markdown file. Definitions then come only from it, with page citations, and every quote is checked against the source.
-- **Proof, not reading.** Each idea ends with a check question and a transfer question on a case that looks nothing like the example. Wrong answers get one Socratic hint, then a direct explanation with a different example.
-- **An error ledger.** Each miss is diagnosed (wrong model, missing prerequisite, slip, misread). Open errors steer your next questions until you beat them.
+- **Starts from what you think.** Each idea opens with a prediction about a concrete case when the subject allows it. Right for the right reason: go straight to a harder case. Right for a shaky reason, or wrong: the explanation starts from that.
+- **Proof, not reading.** Each idea ends with a check question and a transfer question on a case that looks nothing like the example. Wrong answers get one Socratic hint, then a direct explanation with a different example. Applying an idea once shows you can do it today; a review a few days later checks that it sticks.
+- **Mistakes to revisit.** Each miss is diagnosed as a specific misconception, missing background, slip or misreading. Open items steer your next questions until you solve a new case without help.
 - **Figures that check out.** Numbers in questions are recomputed before you see them. A lesson whose figures do not add up is written again once and then flagged; an exam or review question that fails the check is dropped.
+- **Table questions the app computes itself.** A question that counts rows or adds up a column carries its tables and an explicit operation (count, sum, inner or left join, filters). The rows you see and the answer the grader accepts come from the same data; a question whose wording, options or explanation disagree with it is written again once, and if it still fails it is removed and never scored. See [what is checked](#what-is-checked-and-what-is-not).
 - **Visuals, not decoration.** Charts, tables, flows, decision trees and small calculators with sliders, chosen by the tutor only when they help.
 - **Audio lessons.** A spoken version of each lesson, read by your browser.
-- **Easier-to-read mode** (ADHD-friendly), **English and Spanish**, light and dark themes, keyboard shortcuts.
+- **Easier to read** (smaller steps, helpful with ADHD), **English and Spanish**, light and dark themes, keyboard shortcuts.
 - **No server, no account.** OpenProfessor is a static page. Your progress stays in your browser (or in your Claude account when it runs inside Claude). Backups are one JSON file.
 
 ## Run it
@@ -87,8 +90,10 @@ js/                 the app, as classic scripts loaded in order by index.html
   prompts.js        every prompt the tutor sends
   visuals.js        chart, table, flow, tree, hierarchy, KPI and calculator visuals
   practice.js       figure verification and guided practice
-  ledger.js         the error ledger
+  dataq.js          table questions the app checks and computes itself
+  ledger.js         mistakes to revisit
   cards.js          turning a model reply into a lesson card
+  sample.js         the sample lesson: no model, graded in the page
   state.js, shell.js, home.js, session.js, course.js, runner.js, render.js,
   audio.js, wayfinding.js, boot.js
                     screens, navigation and start-up
@@ -98,6 +103,20 @@ dev/                tools for working on OpenProfessor without a real model
 
 The scripts share one global scope on purpose, so there is nothing to build. Load order matters and lives in `index.html`.
 
+## What is checked, and what is not
+
+| Exercise | How it is graded | Checked before you see it |
+|---|---|---|
+| Table questions with `data` and `calc` (counts and sums over one table or one inner/left join) | The app computes the answer; a number is graded in the page, with targeted hints for known wrong values | Tables, keys, columns, join keys, filters and aggregation exist and are stated in the question; facts in the text come from the rows; exactly one option equals the result; the explanation states it |
+| Other questions next to a displayed table | The model grades the reasoning | Sentences like "PO 100 has three items", and "how many" options, are compared with the rows shown on the same card. This is a narrow check: it cannot certify other prose |
+| Questions with figures | The model grades | Each figure's arithmetic is recomputed |
+| Guided practice steps | In the page | Each numeric step's arithmetic is recomputed; a first miss gets a hint |
+| Choice questions | In the page when right; the model diagnoses a wrong pick | The right option is present exactly once |
+| Open reasoning questions | The model | Nothing deterministic: the grader can be wrong, and **Report error** removes the question from your score |
+| The sample lesson | In the page | Every number comes from its tables |
+
+A question that fails its checks gets one rewrite. If the rewrite fails too, the question is removed, nothing is scored, and the idea comes back once at the end with a new card.
+
 ## Working on OpenProfessor
 
 You can click through every screen without an API key:
@@ -106,6 +125,17 @@ You can click through every screen without an API key:
 - **Fake model server** (tests the real streaming code for both APIs): `node dev/mock-server.mjs`, then in **Model** choose *OpenAI-compatible* with address `http://localhost:8790/v1`, or *Anthropic API* with key `test-key` and the advanced address `http://localhost:8790`.
 
 Each model call names its task (`feat: 'lesson'`, `'grading'`, …), which picks the model tier and labels the usage ledger. New prompts go in `js/prompts.js`; new interface text goes in both languages in `js/i18n.js`.
+
+**Tests.** No packages needed: Node 20 or later, and Chrome or Chromium for the browser checks (set `CHROME` to its path if it is not found).
+
+```
+node --test dev/test/unit.mjs          # the checks that decide whether a question may be scored
+python -m http.server 8000             # then, in another terminal:
+node dev/test/e2e.mjs                  # sample lesson, home, Spanish, phone width, saved sessions, Model panel, fake-model lessons
+node dev/test/capture.mjs captures     # screenshots of home and the sample at desktop, tablet and phone width
+```
+
+With the fake model, a goal containing "join" gets a lesson with checked table questions, and a goal containing "BUGDEMO" gets a card whose question contradicts its own table, to see it removed.
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md), and open an issue first for anything large. Issues labelled [good first issue](https://github.com/josetrejor-cmyk/openprofessor/labels/good%20first%20issue) are a good place to start.
 
@@ -135,7 +165,7 @@ Bundled libraries keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PA
 **OpenProfessor es un tutor socrático:** convierte cualquier tema en una ruta y te pide demostrar cada idea aplicándola a un caso nuevo, sin ayuda. Leer no cuenta.
 
 - **Preguntas, ideas y opiniones:** en [GitHub Discussions](https://github.com/josetrejor-cmyk/openprofessor/discussions), o con **Envía tu opinión** en el menú de la app. Para todo lo demás: [hola@openprofessor.org](mailto:hola@openprofessor.org).
-- **Pruébalo en línea:** <https://openprofessor.org/> (abre **Modelo** en el menú y conecta tu modelo).
+- **Pruébalo en línea:** <https://openprofessor.org/>. **Prueba una lección de muestra** funciona de inmediato, sin key ni modelo; para tu propio tema, conecta tu modelo.
 - **Para usarlo en tu computadora:** sirve la carpeta con `python -m http.server 8000` y abre <http://localhost:8000>. No hace falta instalar ni compilar nada.
 - **Modelo:** abre **Modelo** en el menú. Puedes usar tu API key de Anthropic, un modelo local con Ollama o LM Studio, o cualquier servidor compatible con OpenAI (OpenRouter, DeepSeek…). Dentro de Claude usa tu cuenta automáticamente.
 - **Privacidad:** tu key y tu avance se guardan solo en tu navegador. Tus lecciones y tu material van únicamente al modelo que elijas.

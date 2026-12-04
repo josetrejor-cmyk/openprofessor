@@ -1,16 +1,16 @@
 /* OpenProfessor · runner.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ----- review, level exam, case lab, mock board exam: one runner ----- */
 async function startReview(){const items=dueOf(C).slice(0,6).map(([k,v])=>({key:k,...v}));if(!items.length)return;busy={k:'gen'};renderCourse();
-try{const r=await LLM.json(pReview(C,items),{feat:'review',tier:'default'});const qs=items.map((x,i)=>({key:x.key,label:x.label,mod:x.mod,q:normQ((r.items||[])[i])})).filter(x=>x.q);const all0=qs.length;for(let z=qs.length-1;z>=0;z--)if(qs[z].q.vstate==='bad')qs.splice(z,1);const dropped=all0-qs.length;if(!qs.length)throw{code:'invalid_json'};
+try{const r=await LLM.json(pReview(C,items),{feat:'review',tier:'default'});const qs=items.map((x,i)=>({key:x.key,label:x.label,mod:x.mod,q:normQ((r.items||[])[i])})).filter(x=>x.q);const all0=qs.length;for(let z=qs.length-1;z>=0;z--)if(qs[z].q.vstate==='bad'||qs[z].q.bad)qs.splice(z,1);const dropped=all0-qs.length;if(!qs.length)throw{code:'invalid_json'};
 C.run={type:'review',dropped,qs,i:0,res:[],draft:'',pick:null};busy=null;saveC(true);render()}catch(e){busy=null;renderCourse();showErr(e,startReview)}}
 async function startExam(lv){busy={k:'gen'};renderCourse();
-try{const r=await LLM.json(pExam(C,lv),{feat:'exam',tier:'default'});const ids=new Set(C.modules.map(m=>m.id));const qs=(r.items||[]).map(x=>({mod:ids.has(String(x.module))?String(x.module):null,label:modTitle(String(x.module))||levelName(lv),q:normQ(x)})).filter(x=>x.q&&x.q.vstate!=='bad').slice(0,8);if(qs.length<3)throw{code:'invalid_json'};
+try{const r=await LLM.json(pExam(C,lv),{feat:'exam',tier:'default'});const ids=new Set(C.modules.map(m=>m.id));const qs=(r.items||[]).map(x=>({mod:ids.has(String(x.module))?String(x.module):null,label:modTitle(String(x.module))||levelName(lv),q:normQ(x)})).filter(x=>x.q&&x.q.vstate!=='bad'&&!x.q.bad).slice(0,8);if(qs.length<3)throw{code:'invalid_json'};
 C.run={type:'exam',level:lv,qs,i:0,res:[],draft:'',pick:null};busy=null;saveC(true);render()}catch(e){busy=null;renderCourse();showErr(e,()=>startExam(lv))}}
 async function startLab(m){busy={k:'gen'};renderCourse();const pages=C.matId?retrieve(await matPages(C.matId),m.title+' '+m.outcome,3,9000):[];
-try{const r=await LLM.json(pLab(C,m,pages),{feat:'lab',tier:'default'});const qs=(r.parts||[]).map(p=>({mod:m.id,label:m.title,q:normQ({prompt:p.prompt,kind:'open',answer:p.answer,figures:p.figures})})).filter(x=>x.q&&x.q.vstate!=='bad').slice(0,4);if(!qs.length||!r.case)throw{code:'invalid_json'};
+try{const r=await LLM.json(pLab(C,m,pages),{feat:'lab',tier:'default'});const qs=(r.parts||[]).map(p=>({mod:m.id,label:m.title,q:normQ({prompt:p.prompt,kind:'open',answer:p.answer,figures:p.figures},{tables:mdTables(r.case)})})).filter(x=>x.q&&x.q.vstate!=='bad'&&!x.q.bad).slice(0,4);if(!qs.length||!r.case)throw{code:'invalid_json'};
 C.run={type:'lab',mod:m.id,caseText:str(r.case,6000),visuals:(r.visuals||[]).slice(0,2).map(normVis).filter(Boolean),qs,i:0,res:[],draft:'',pick:null};busy=null;saveC(true);render()}catch(e){busy=null;renderCourse();showErr(e,()=>startLab(m))}}
 async function startMock(){busy={k:'gen'};renderCourse();
-try{const r=await LLM.json(pMock(C),{feat:'mock',tier:'complex'});const ids=new Set(C.domains.map(d=>d.id));const qs=(r.items||[]).map(x=>({dom:ids.has(String(x.domain))?String(x.domain):null,label:(C.domains.find(d=>d.id===String(x.domain))||{}).name||'',q:normQ(x)})).filter(x=>x.q&&x.q.vstate!=='bad').slice(0,20);if(qs.length<5)throw{code:'invalid_json'};
+try{const r=await LLM.json(pMock(C),{feat:'mock',tier:'complex'});const ids=new Set(C.domains.map(d=>d.id));const qs=(r.items||[]).map(x=>({dom:ids.has(String(x.domain))?String(x.domain):null,label:(C.domains.find(d=>d.id===String(x.domain))||{}).name||'',q:normQ(x)})).filter(x=>x.q&&x.q.vstate!=='bad'&&!x.q.bad).slice(0,20);if(qs.length<5)throw{code:'invalid_json'};
 C.run={type:'mock',qs,i:0,res:[],draft:'',pick:null,started:Date.now()};busy=null;saveC(true);render()}catch(e){busy=null;renderCourse();showErr(e,startMock)}}
 let tick=null;
 function renderRun(){const R=C.run,t=T();clearInterval(tick);const head=R.type==='review'?t.runReview:R.type==='lab'?t.labRun(modTitle(R.mod)):R.type==='mock'?t.mockT:t.runExam(R.level);
@@ -23,7 +23,7 @@ return bar(t.backPath,()=>{C.run=null;saveC(true);render()})}
 const x=R.qs[R.i],q=x.q,r=R.res[R.i];
 let h=`<p class="kick">${head} · ${t.kOfN(R.i+1,R.qs.length)}<span class="tag">${esc(x.label)}</span>${R.type==='mock'?`<span class="tag" id="clock">${t.elapsed} ${mmss(Date.now()-R.started)}</span>`:''}</p>`;
 if(R.type==='lab')h+=`<details class="panel case" ${R.i===0||!r?'open':''}><summary><b>${t.caseT}</b></summary><div class="prose">${md(R.caseText)}</div>${(R.visuals||[]).map(v=>visHTML(v,{})).join('')}</details>`;
-h+=`<div class="q"><p class="lab">${R.type==='review'?t.qLab:t.qNew}</p><div class="prompt">${md(q.prompt)}</div></div>${vTag(q)}`;
+h+=`<div class="q"><p class="lab">${R.type==='review'?t.qLab:t.qNew}</p><div class="prompt">${md(q.prompt)}</div></div>${q.dq&&q.data?dataHTML(q.data):vTag(q)}`;
 if(q.kind==='choice')h+=`<div class="opts">${q.options.map((o,i)=>`<button class="opt ${r&&i===q.correct?'right':r&&i===R.pick?'wrong':''}" type="button" data-pick="${i}" aria-pressed="${R.pick===i}" ${r?'disabled':''}>${richI(o)}</button>`).join('')}</div>`;
 else if(!r)h+=`<textarea class="ans" id="ans" aria-label="${esc(t.ansL)}" placeholder="${esc(t.ansPh)}">${esc(R.draft)}</textarea>`;else if(r.v!=='skipped')h+=`<ul class="tries"><li>${t.attempt} ${esc(r.ans)}</li></ul>`;
 if(r&&r.v==='excluded')h+=`<div class="fb"><b class="h">${t.reportedR}</b></div>`;else if(r)h+=r.v==='correct'?`<div class="fb ok"><b class="h">${t.correct}</b>${esc(r.affirm||'')}</div>`:`<div class="fb hint"><b class="h">${r.v==='partial'?t.partialR:r.v==='skipped'?t.skippedT:t.incorrect}</b>${esc(r.diag||'')}<div class="prose" style="margin-top:8px"><b>${t.expected}:</b> ${md(q.answer)}</div></div>`;
@@ -40,7 +40,7 @@ function runLeave(){const R=C.run,t=T();clearInterval(tick);C.run=null;saveC(tru
 const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 async function runAnswer(){const R=C.run,x=R.qs[R.i],q=x.q;const ans=q.kind==='choice'?R.pick:R.draft.trim();if(ans==null||ans==='')return;const shown=q.kind==='choice'?q.options[ans]:ans;
 busy={k:'eval'};renderRun();let r;const strict=R.type!=='review';
-try{if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else r=await LLM.json(pEval(C.ul,x.label,q,shown,[],strict),{feat:'grading',tier:strict||C.pro?'default':'quick'})}
+try{const det=q.dq?gradeData(q,ans):null;if(det&&(det.verdict==='correct'||!strict))r=det;else if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else r=await LLM.json(pEval(C.ul,x.label,q,shown,[],strict),{feat:'grading',tier:strict||C.pro?'default':'quick'})}
 catch(e){busy=null;renderRun();return showErr(e,runAnswer,false)}
 busy=null;const v=['correct','partial','wrong'].includes(r.verdict)?r.verdict:'wrong';if(v==='correct')Ledger.win(C.id,x.label).catch(()=>{});else Ledger.add({type:r.etype,belief:r.belief,idea:x.label,topic:C.title,scope:C.id}).catch(()=>{});R.res[R.i]={v,ans:String(shown),diag:str(r.diagnosis,300),affirm:str(r.affirm,300)};saveC(true);renderRun()}
 function runNext(){const R=C.run;if(R.i+1<R.qs.length){R.i++;R.draft='';R.pick=null;saveC(true);renderRun();scrollTo({top:0,behavior:'smooth'});return}

@@ -1,6 +1,6 @@
 /* OpenProfessor · home.js — part of the app; loaded as a classic script, in the order listed in index.html. */
 /* ================= home ================= */
-let homeDraft='',homeExK=-1;
+let homeDraft=(()=>{try{return sessionStorage.getItem('openprofessor.draft')||''}catch(e){return''}})(),homeExK=-1;
 let booted=false,LIB={courses:[],sessions:[],loaded:false},libQ='',libF='all',UI=null,libT=0;const pendingDel=new Set();
 const ICON={target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',pin:'<path d="M12 17v5M9 3h6l-1 6 4 4v2H6v-2l4-4z"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',mail:'<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',plug:'<path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 01-10 0zM12 16v5"/>',clip:'<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"/>'};
 const ic=n=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
@@ -19,30 +19,41 @@ const ss=LIB.sessions.filter(s=>!s.courseId).map(live).map(s=>({id:s.id,kind:'se
 return[...cs,...ss].sort((a,b)=>(b.pin-a.pin)||(b.updated-a.updated))}
 function openItem(kind,id){document.body.classList.remove('rail-open');if(busy?.ctl)busy.ctl.abort();busy=null;flush();UI=null;if(kind==='course'){S=null;openCourse(id)}else openSession(id)}
 function bindOpen(root){$$('[data-open]',root).forEach(b=>b.onclick=()=>{const[k,id]=b.dataset.open.split(':');openItem(k,id)})}
-function renderRail(){const el=$('#railList');if(!el)return;const t=T();const cur=(view==='course'&&C&&C.id)||(view==='session'&&S&&(S.courseId||S.id))||'';
+function renderRail(){const el=$('#railList');if(!el)return;const t=T();document.body.classList.toggle('lib-none',LIB.loaded&&!libItems().length);const cur=(view==='course'&&C&&C.id)||(view==='session'&&S&&(S.courseId||S.id))||'';
 const items=libItems().filter(i=>!libQ||norm(i.title).includes(norm(libQ)));
 const row=i=>`<button class="ri ${cur===i.id?'on':''}" type="button" data-open="${i.kind}:${i.id}" ${cur===i.id?'aria-current="page"':''}>${ring(i.pct||0)}<span class="rx"><span class="rt">${esc(i.title)}</span><span class="rm">${i.klabel}, ${i.kind==='course'?t.mastered(i.pct):i.sub}</span></span></button>`;
 const es=LANG==='es';const groups=[[es?'Fijados':'Pinned',items.filter(i=>i.pin)],[t.paths,items.filter(i=>!i.pin&&i.kind==='course')],[t.sessions,items.filter(i=>!i.pin&&i.kind!=='course')]].filter(g=>g[1].length);
 el.innerHTML=items.length?groups.map(g=>`<div class="rg" role="presentation">${esc(g[0])}<b>${g[1].length}</b></div>`+g[1].map(row).join('')).join(''):`<p class="note" style="margin:8px">${LIB.loaded?(libQ?t.noMatch:t.libEmpty):''}</p>`;bindOpen(el);const on=$('.ri.on',el);if(on)on.scrollIntoView({block:'nearest'})}
+/* home, in reading and keyboard order: the goal, the kind of study, the action that kind starts, and a sample lesson that
+   needs no setup. A returning learner's work comes right after the board; the library shows only when it holds something. */
+const MODES=()=>{const t=T();return[['quick',t.quick,t.quickD],['route',t.route,t.routeD],['pro',t.pro,t.proD]]};
 async function renderHome(){view='home';document.body.dataset.view='home';$('#mapB').hidden=true;document.title='OpenProfessor';const t=T();
 const old=$('#goal');if(old)homeDraft=old.value;if(homeExK<0)homeExK=Math.floor(Math.random()*t.ex.length);const ex=t.ex[homeExK%t.ex.length];const focused=document.activeElement===old;
-app.innerHTML=`<section class="board"><h1>${t.h1}</h1>
+app.innerHTML=`<section class="board" aria-labelledby="homeH"><h1 id="homeH">${t.h1}</h1>
 <div class="askbox"><textarea id="goal" rows="1" placeholder="${esc(ex)}" aria-label="${esc(t.h1)}"></textarea></div>
-<div class="brow"><button class="attach" id="att" type="button">${ic('clip')}${t.attach}</button><button class="start" id="startB" type="button">${t.start}</button></div></section>
-<div id="matBox"></div>
-<div class="modes" role="group" aria-label="${esc(t.modesL)}">${[['route',t.route,t.routeD],['pro',t.pro,t.proD],['quick',t.quick,t.quickD]].map(m=>`<button class="mode" type="button" data-mode="${m[0]}" aria-pressed="${MODE===m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
-<label class="easy"><input type="checkbox" id="adhdT" ${ADHD?'checked':''}><span class="sw" aria-hidden="true"></span><span class="tx"><b>${t.easyT}</b><span>${t.easyD}</span></span></label><p class="note" id="estLine" style="margin:10px 0 0"></p><div id="proBox" ${MODE==='pro'?'':'hidden'}><input class="field" id="bench" placeholder="${esc(t.benchPh)}" autocomplete="off"><p class="note" style="margin:8px 0 0">${t.proTip}</p></div>
-<div id="provBox"></div><div id="cont"></div>
-<section class="lib"><div class="libh"><h2>${t.library}</h2><div class="filters" id="filters" role="group" aria-label="${esc(t.filtersL)}"></div></div><ul class="lrows" id="lrows"></ul>
+<div class="arow"><button class="attach" id="att" type="button">${ic('clip')}${t.attach}</button></div><div id="matBox"></div>
+<fieldset class="bmodes"><legend class="sr">${t.modesL}</legend>${MODES().map(m=>`<label class="bmode" data-mode="${m[0]}"><input type="radio" name="mode" value="${m[0]}" ${MODE===m[0]?'checked':''}><span class="bx"><b>${m[1]}</b><small>${m[2]}</small></span></label>`).join('')}</fieldset>
+<div id="proBox" ${MODE==='pro'?'':'hidden'}><label class="sr" for="bench">${esc(t.benchPh)}</label><input class="field" id="bench" placeholder="${esc(t.benchPh)}" autocomplete="off"><p class="bnote">${t.proTip}</p></div>
+<div class="brow"><button class="start" id="startB" type="button"></button><button class="sampleb" id="sampleB" type="button"><b>${t.sampleB}</b><small>${t.sampleD}</small></button></div>
+<p class="bnote" id="startNote"></p></section>
+<div id="cont"></div>
+<div class="hopts"><label class="easy"><input type="checkbox" id="adhdT" ${ADHD?'checked':''}><span class="sw" aria-hidden="true"></span><span class="tx"><b>${t.easyT}</b><span>${t.easyD}</span></span></label>
+<details class="est"><summary>${t.estH}</summary><p class="note" id="estLine"></p></details></div>
+<section class="lib" id="libS" hidden><div class="libh"><h2>${t.library}</h2><div class="filters" id="filters" role="group" aria-label="${esc(t.filtersL)}"></div></div><ul class="lrows" id="lrows"></ul>
 <div class="libf"><button class="lnk" id="bk2" type="button" style="margin-left:-8px">${t.backup}</button><button class="lnk" id="lg2" type="button">${t.lgB}</button><span class="note">${Store.mode==='db'?t.savedDb:t.savedLocal}</span></div></section>`;
-const g=$('#goal');g.value=homeDraft;if(pendingMat&&!homeDraft)g.placeholder=t.matGoal;const grow=()=>{homeDraft=g.value;g.style.height='auto';g.style.height=g.scrollHeight+'px';$('#startB').disabled=!g.value.trim()&&!pendingMat};
-g.addEventListener('input',grow);g.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(g.value.trim()||pendingMat)start()}});
-$('#startB').onclick=start;$('#bk2').onclick=()=>{UI={k:'backup'};renderSheet()};$('#lg2').onclick=()=>{UI={k:'ledger'};renderSheet()};
-{const a=$('#adhdT');if(a)a.onchange=()=>{ADHD=a.checked;try{localStorage.setItem('openprofessor.adhd',ADHD?'1':'0')}catch(e){}}}$$('[data-mode]').forEach(b=>b.onclick=()=>{MODE=b.dataset.mode;try{localStorage.setItem('openprofessor.mode',MODE)}catch(e){}$$('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('#proBox').hidden=MODE!=='pro';refreshEst()});
-$('#att').onclick=()=>$('#file').click();Usage.load().then(refreshEst);refreshEst();renderMat();renderProv();grow();bar('',null);renderRail();renderLibrary();
-if(focused||matchMedia('(min-width:1024px)').matches)setTimeout(()=>{g.focus();const n=g.value.length;try{g.setSelectionRange(n,n)}catch(e){}},focused?0:60);
+const g=$('#goal');g.value=homeDraft;if(pendingMat&&!homeDraft)g.placeholder=t.matGoal;const grow=()=>{homeDraft=g.value;try{sessionStorage.setItem('openprofessor.draft',homeDraft)}catch(e){}g.style.height='auto';g.style.height=g.scrollHeight+'px';homeCTA()};
+g.addEventListener('input',grow);g.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!$('#startB').disabled)start()}});
+$('#startB').onclick=start;$('#sampleB').onclick=openSample;$('#bk2').onclick=()=>{UI={k:'backup'};renderSheet()};$('#lg2').onclick=()=>{UI={k:'ledger'};renderSheet()};
+{const a=$('#adhdT');if(a)a.onchange=()=>{ADHD=a.checked;try{localStorage.setItem('openprofessor.adhd',ADHD?'1':'0')}catch(e){}}}
+$$('input[name=mode]').forEach(r=>r.onchange=()=>{if(!r.checked)return;MODE=r.value;try{localStorage.setItem('openprofessor.mode',MODE)}catch(e){}$('#proBox').hidden=MODE!=='pro';homeCTA();refreshEst()});
+$('#att').onclick=()=>$('#file').click();Usage.load().then(refreshEst);refreshEst();renderMat();grow();bar('',null);renderRail();renderLibrary();
+if(focused||matchMedia('(min-width:1024px)').matches)setTimeout(()=>{if(view!=='home')return;g.focus();const n=g.value.length;try{g.setSelectionRange(n,n)}catch(e){}},focused?0:60);
 if(!LIB.loaded)await refreshLib()}
-function renderLibrary(){const rows=$('#lrows');if(!rows)return;const t=T();const all=libItems();
+/* the main button says what it will do: start the chosen kind of study, or connect a model first */
+function homeCTA(){const b=$('#startB');if(!b)return;const t=T();const need=booted&&!LLM.provider;const g=$('#goal');const has=!!(g&&g.value.trim())||!!pendingMat;
+ b.textContent=need?t.startConnect:{quick:t.startQ,route:t.startR,pro:t.startP}[MODE]||t.start;b.disabled=!need&&!has;
+ const n=$('#startNote');if(n)n.textContent=need?t.connectNote:''}
+function renderLibrary(){const rows=$('#lrows');if(!rows)return;const t=T();const all=libItems();$('#libS').hidden=!all.length;
 const F={all:()=>true,paths:i=>i.kind==='course'&&!i.pro,pro:i=>i.pro,sessions:i=>i.kind==='session',finished:i=>i.done};
 $('#filters').innerHTML=[['all',t.fAll],['paths',t.fPaths],['pro','Pro'],['sessions',t.fSess],['finished',t.fDone]].map(f=>`<button type="button" data-f="${f[0]}" aria-pressed="${libF===f[0]}">${f[1]}</button>`).join('');
 $$('[data-f]').forEach(b=>b.onclick=()=>{libF=b.dataset.f;renderLibrary()});
@@ -72,6 +83,5 @@ if(pendingMat)$('#rmMat').onclick=()=>{pendingMat=null;renderMat();$('#goal').di
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const b=$('#matBox');const t=T();b.innerHTML=`<div class="think"><span class="orb"></span>${t.reading} ${esc(f.name)}…</div>`;
 try{const m=await readFile(f);if(!m.pages.length)throw Error('empty');pendingMat=m;renderMat();const g=$('#goal');if(!g.value.trim())g.placeholder=t.matGoal;g.dispatchEvent(new Event('input'))}
 catch(err){b.innerHTML=`<div class="err">${t.fileErr}</div>`}};
-function renderProv(){const b=$('#provBox');if(!b)return;if(LLM.provider||!booted){b.innerHTML='';return}const t=T();
-b.innerHTML=`<div class="panel"><p>${t.noModel2}</p><p class="note">${t.mdWhat}</p><div class="row"><button class="pri" id="provB" type="button">${t.connectB}</button></div></div>`;
-$('#provB').onclick=()=>{UI={k:'model'};renderSheet()}}
+/* kept for providers.js: after connecting or disconnecting, the home button updates */
+function renderProv(){homeCTA()}

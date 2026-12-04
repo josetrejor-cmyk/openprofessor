@@ -148,24 +148,29 @@ function modelHTML(){const t=T();
  const pre=PRESETS[d.preset||'custom']||PRESETS.custom;
  let h=`<p class="note">${t.mdWhat}</p><div class="opts" role="radiogroup" aria-label="${esc(t.mdT)}">${[['anthropic',t.mdAnth,t.mdAnthD],['openai',t.mdOai,t.mdOaiD]].map(([k,a,b])=>`<button class="opt" type="button" role="radio" data-pty="${k}" aria-checked="${ty===k}" aria-pressed="${ty===k}"><span class="optx"><b>${a}</b><span class="note">${b}</span></span></button>`).join('')}</div>`;
  if(ty==='anthropic')h+=`<label class="note" for="pKey">${t.mdKey}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(d.key||'')}">
-  <details class="dtab"><summary>${t.mdAdv}</summary><label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="https://api.anthropic.com" value="${esc(d.base||'')}"></details>
   <p class="note">${t.mdGetKey} <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a></p>
-  ${tierFields(d,ty,pre)}`;
+  <details class="dtab" ${UI.adv?'open':''}><summary>${t.mdAdvOpts}</summary><label class="note" for="pBase">${t.mdAdv}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="https://api.anthropic.com" value="${esc(d.base||'')}">
+  ${tierFields(d,ty,pre)}</details>`;
  else h+=`<div class="readings" role="group" aria-label="${esc(t.mdBase)}">${Object.entries(PRESETS).map(([k,p])=>`<button class="chip" type="button" data-pre="${k}" aria-pressed="${(d.preset||'custom')===k}">${esc(p.name||t.mdOther)}</button>`).join('')}</div>
-  <label class="note" for="pBase">${t.mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(d.base||'')}">
+  ${(d.preset||'custom')==='custom'?baseField(d):''}
   <label class="note" for="pKey">${pre.key?t.mdKey:t.mdKeyOpt}</label><input class="field" id="pKey" type="password" autocomplete="off" spellcheck="false" value="${esc(d.key||'')}">
-  ${tierFields(d,ty,pre)}
+  ${modelField(d,pre)}
   ${pre.site?`<p class="note">${t.mdGetKey} <a href="${esc(pre.site)}" target="_blank" rel="noopener noreferrer">${esc(pre.site.replace(/^https?:\/\//,''))}</a></p>`:''}
   ${d.preset==='ollama'?`<p class="note">${t.mdOllama}</p>`:d.preset==='lmstudio'?`<p class="note">${t.mdLms}</p>`:d.preset==='custom'?`<p class="note">${t.mdCustom}</p>`:''}
-  <div class="row"><button class="ghost" id="pList" type="button">${t.mdList}</button></div>`;
+  <div class="row"><button class="ghost" id="pList" type="button">${t.mdList}</button></div>
+  <details class="dtab" ${UI.adv?'open':''}><summary>${t.mdAdvOpts}</summary>${(d.preset||'custom')!=='custom'?baseField(d):''}${tierFields(d,ty,pre,true)}</details>`;
  h+=`<p class="note">${t.mdKeyNote}</p><div class="row"><button class="pri" id="pSave" type="button">${t.mdSave}</button>${Providers.load()?`<button class="ghost" id="pOff" type="button">${t.mdOff}</button>`:''}</div><p class="note" id="pMsg" role="status">${UI.msg?esc(UI.msg):''}</p>`;
  return h}
 /* three model fields, one per tier, the same for both connection types */
-function tierFields(d,ty,pre){const t=T();const A=ty==='anthropic';
- const f=(id,k,lab,ph)=>`<label class="note" for="${id}">${lab}</label><input class="field" id="${id}" list="pModels" autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(d[k]||'')}">`;
+/* the normal path shows only what a connection needs; the proxy address and the per-level models sit under
+   "Advanced options". With the OpenAI-style servers the standard model is required, so it stays outside (modelField). */
+const mField=(d,id,k,lab,ph)=>`<label class="note" for="${id}">${lab}</label><input class="field" id="${id}" list="pModels" autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(d[k]||'')}">`;
+const baseField=d=>`<label class="note" for="pBase">${T().mdBase}</label><input class="field" id="pBase" autocomplete="off" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(d.base||'')}">`;
+const modelField=(d,pre)=>mField(d,'pModel','model',T().mdModel,pre.ph)+`<datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`;
+function tierFields(d,ty,pre,noStd){const t=T();const A=ty==='anthropic';
  return `<h4>${t.mdTiers}</h4><p class="note">${A?t.mdTierNoteA:t.mdTierNote}</p>`+
-  f('pQuick','quick',t.mdQuick,A?ANTH_TIER.quick:'')+f('pModel','model',A?t.mdModelA:t.mdModel,A?ANTH_TIER.default:pre.ph)+f('pMax','max',t.mdMax,A?ANTH_TIER.complex:'')+
-  `<datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`}
+  mField(d,'pQuick','quick',t.mdQuick,A?ANTH_TIER.quick:'')+(noStd?'':mField(d,'pModel','model',A?t.mdModelA:t.mdModel,A?ANTH_TIER.default:pre.ph))+mField(d,'pMax','max',t.mdMax,A?ANTH_TIER.complex:'')+
+  (noStd?'':`<datalist id="pModels">${(UI.models||[]).map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`)}
 /* Each provider keeps what was typed for it (key, address, models) while the panel is open, so switching
    providers never sends one provider's key or model ids to another. Only the connection that is saved is stored. */
 const slotOf=d=>d.type==='anthropic'?'anthropic':(d.preset||'custom');
@@ -173,6 +178,7 @@ function stash(d){d.slots=d.slots||{};d.slots[slotOf(d)]={key:d.key||'',base:d.b
 function unstash(d){const s=(d.slots||{})[slotOf(d)];const p=d.type==='openai'?(PRESETS[d.preset]||{}):{};
  d.key=s?s.key:'';d.model=s?s.model:(p.model||'');d.quick=s?s.quick:'';d.max=s?s.max:''}
 function bindModel(){if(LLM.sample)return;const t=T();const d=UI.draft;
+ $$('details.dtab',sheet).forEach(x=>x.ontoggle=()=>{UI.adv=x.open});
  const read=()=>{for(const[id,k]of[['pKey','key'],['pBase','base'],['pModel','model'],['pQuick','quick'],['pMax','max']]){const el=$('#'+id,sheet);if(el)d[k]=el.value.trim()}};
  $$('[data-pty]',sheet).forEach(b=>b.onclick=()=>{read();stash(d);d.type=b.dataset.pty;if(d.type==='openai'&&!d.preset)d.preset='openai';
   d.base=d.type==='anthropic'?(d.slots?.anthropic?.base||''):(d.slots?.[d.preset]?.base||(PRESETS[d.preset]||{}).base||'');unstash(d);UI.models=null;UI.msg='';renderSheet()});
@@ -187,5 +193,6 @@ function bindModel(){if(LLM.sample)return;const t=T();const d=UI.draft;
     try{const r=await Providers.call(c,'Reply with the single word OK.',{tier,maxTokens:c.type==='anthropic'?256:32});names.push(r.model||m)}catch(e){e.detail=(e.detail?e.detail+'; ':'')+m;throw e}}
    Providers.save(c);LLM.cfg=c;LLM.provider=c.type;UI.msg=t.mdOk(names.join(', '));
    if(c.type==='openai'){const ms=await Providers.models(c);if(ms.length){UI.models=ms;UI.msg+=' '+t.mdModels(ms.length)}}
+   if(afterConnect&&view==='home'){afterConnect=false;UI=null;renderSheet();renderProv();toast(t.connectedGo);setTimeout(()=>$('#startB')?.focus(),60);return}
    renderSheet();renderProv();toast(t.mdOk(names.join(', ')))}
   catch(e){UI.msg=t.mdFail+' '+errMsg(e);renderSheet()}}}

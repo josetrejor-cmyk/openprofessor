@@ -52,7 +52,7 @@ if(fr.length){S.revisit.push(...fr);fr.forEach(id=>delete S.cards[id]);S.order.p
 S.done=true;S.cur=null;save(S,true);if(S.courseId)syncCourse(S);render()}
 async function answer(){const c=S.cur,q=c.q;const ans=q.kind==='choice'?c.pick:c.draft.trim();if(ans===null||ans==='')return;
 const shown=q.kind==='choice'?q.options[ans]:ans;busy={k:'eval'};render();let r;
-try{const det=q.dq?gradeData(q,ans):null;if(det)r=det;else if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else{const stuck=isStuck(shown),go=o=>LLM.json(pEval(S.ul,idea(c.id).label,q,shown,c.tries,false,{hints:c.hints||[],stuck,...o}),{feat:'grading',tier:S.pro?'default':'quick'});r=await go();if(r.verdict!=='correct'&&hintLeaks(r.hint,q)){try{r=await go({leak:true})}catch(e){}if(hintLeaks(r.hint,q))r.hint=''}if(stuck){r.verdict='wrong';r.etype='';r.belief='';r.stuck=true}}}
+try{const det=q.dq?gradeData(q,ans):null;if(det)r=det;else if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else{const stuck=isStuck(shown),go=o=>LLM.json(pEval(S.ul,idea(c.id).label,q,shown,c.tries,false,{hints:c.hints||[],stuck,...o}),{feat:'grading',tier:S.pro?'default':'quick'});r=await go();if(r.verdict!=='correct'&&hintLeaks(r.hint,q)){try{r=await go({leak:true})}catch(e){}if(hintLeaks(r.hint,q))r.hint=''}r=dqClamp(q,ans,r);if(stuck){r.verdict='wrong';r.etype='';r.belief='';r.stuck=true}}}
 catch(e){busy=null;return showErr(e,answer,true)}
 busy=null;const v=['correct','partial','wrong'].includes(r.verdict)?r.verdict:'wrong';
 if(v==='correct'){c.fb={t:'ok',affirm:str(r.affirm,400)};
@@ -63,11 +63,6 @@ if(c.tries.length>=2){if(c.phase==='retry'){c.phase='done';c.fb={t:'reveal'};sav
 save(S,true);render()}
 /* a checked table question is graded here when the answer is a number: right if it equals the computed value; a known
    wrong value (a trap the data also computes) gets its targeted hint. Anything else goes to the model, as before. */
-function gradeData(q,ans){const v=q.kind==='choice'?optNum(q.options[ans]):parseNum(ans);if(!isFinite(v))return null;
- const want=q.kind==='choice'?optNum(q.options[q.correct]):q.num;if(!isFinite(want))return null;
- if(close(v,want))return{verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};
- const tp=(q.traps||[]).find(t=>close(v,t.v));if(tp&&tp.hint)return{verdict:'wrong',diagnosis:tp.label?T().trapIs(dqFmt(v,q.unit),tp.label):'',hint:tp.hint,etype:'model',belief:tp.belief};
- return null}
 async function teach(){const c=S.cur;busy={k:'teach'};render();const pages=S.matId?retrieve(await matPages(),idea(c.id).label,3,9000):[];
 try{const r=await LLM.json(pTeach(S,idea(c.id),c.q,c.tries,pages),{feat:'teach',tier:'default'});let nq=normQ(r.question);if(nq&&nq.bad)nq=null;
 c.teach={text:str(r.explanation,1600),visual:normVis(r.visual)};c.helped=true;setSt(c.id,'friction');c.fb={t:'teach'};

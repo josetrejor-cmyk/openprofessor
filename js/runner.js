@@ -40,7 +40,7 @@ function runLeave(){const R=C.run,t=T();clearInterval(tick);C.run=null;saveC(tru
 const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 async function runAnswer(){const R=C.run,x=R.qs[R.i],q=x.q;const ans=q.kind==='choice'?R.pick:R.draft.trim();if(ans==null||ans==='')return;const shown=q.kind==='choice'?q.options[ans]:ans;
 busy={k:'eval'};renderRun();let r;const strict=R.type!=='review';
-try{const det=q.dq?gradeData(q,ans):null;if(det&&(det.verdict==='correct'||!strict))r=det;else if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else r=await LLM.json(pEval(C.ul,x.label,q,shown,[],strict),{feat:'grading',tier:strict||C.pro?'default':'quick'})}
+try{const det=q.dq?gradeData(q,ans):null;if(det&&(det.verdict==='correct'||!strict))r=det;else if(q.kind==='choice'&&ans===q.correct)r={verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};else r=dqClamp(q,ans,await LLM.json(pEval(C.ul,x.label,q,shown,[],strict),{feat:'grading',tier:strict||C.pro?'default':'quick'}))}
 catch(e){busy=null;renderRun();return showErr(e,runAnswer,false)}
 busy=null;const v=['correct','partial','wrong'].includes(r.verdict)?r.verdict:'wrong';if(v==='correct')Ledger.win(C.id,x.label).catch(()=>{});else Ledger.add({type:r.etype,belief:r.belief,idea:x.label,topic:C.title,scope:C.id}).catch(()=>{});R.res[R.i]={v,ans:String(shown),diag:str(r.diagnosis,300),affirm:str(r.affirm,300)};saveC(true);renderRun()}
 function runNext(){const R=C.run;if(R.i+1<R.qs.length){R.i++;R.draft='';R.pick=null;saveC(true);renderRun();scrollTo({top:0,behavior:'smooth'});return}

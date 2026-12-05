@@ -72,6 +72,24 @@ const dqFmt=(v,unit)=>{const n=(+(+v).toFixed(2)).toLocaleString(LANG==='es'?'es
 function optNum(s){s=String(s??'').trim();const w=s.toLowerCase().replace(/[.!]$/,'');if(w in DQ_WORDS)return DQ_WORDS[w];const v=parseNum(s);if(isFinite(v))return v;
  const m=s.match(/[-−]?[$€£]?\d[\d,.]*(?:\s?%)?/g);return m&&m.length===1?parseNum(m[0]):NaN}
 const numsIn=s=>(String(s||'').match(/[-−]?[$€£]?\d[\d,]*(?:\.\d+)?/g)||[]).map(parseNum).filter(isFinite);
+/* numbers in a learner's free answer: digits first ("3 filas", "$1,000"); number words only when there are no digits */
+const DQ_ART=new Set(['one','un','una','uno']);
+function ansNums(s){const d=numsIn(s);if(d.length)return d;const ws=String(s||'').toLowerCase().match(/\p{L}+/gu)||[];
+ /* "one row per receipt", "una fila por recibo": in a sentence these are articles, not an answer */
+ return ws.filter(w=>w in DQ_WORDS&&!(ws.length>3&&DQ_ART.has(w))).map(w=>DQ_WORDS[w])}
+/* the computed answer has the last word: a model verdict can never mark as correct an answer whose number is not the computed one */
+function dqWant(q){return q.kind==='choice'?optNum(q.options[q.correct]):q.num}
+/* deterministic grade for a checked question: the computed value, or a known trap; null leaves the feedback to the model, then dqClamp */
+function gradeData(q,ans){let v;if(q.kind==='choice')v=optNum(q.options[ans]);else{v=parseNum(ans);if(!isFinite(v)){const ns=ansNums(ans);if(new Set(ns).size===1)v=ns[0]}}if(!isFinite(v))return null;
+ const want=dqWant(q);if(!isFinite(want))return null;
+ if(close(v,want))return{verdict:'correct',affirm:q.answer.split(/(?<=[.!?])\s/)[0]};
+ const tp=(q.traps||[]).find(t=>close(v,t.v));if(tp&&tp.hint)return{verdict:'wrong',diagnosis:tp.label?T().trapIs(dqFmt(v,q.unit),tp.label):'',hint:tp.hint,etype:'model',belief:tp.belief};
+ return null}
+function dqClamp(q,ans,r){if(!q||!q.dq||!r)return r;const want=dqWant(q);if(!isFinite(want))return r;
+ const ns=q.kind==='choice'?[optNum(q.options[ans])].filter(isFinite):ansNums(ans);const hit=ns.some(n=>close(n,want));
+ if(hit||r.verdict==='wrong')return r;
+ if(!ns.length){if(r.verdict==='correct')return{...r,verdict:'partial',affirm:'',hint:r.hint||T().dqNoNum,clamped:true};return r}
+ return{...r,verdict:'wrong',affirm:'',diagnosis:T().dqClampD,hint:(r.hint&&!numsIn(r.hint).some(n=>close(n,want)))?r.hint:T().dqClampH,etype:r.etype||'',clamped:true}}
 const DQ_JOINWORD={inner:/\binner\s+join\b/i,left:/\bleft\s+(outer\s+)?join\b/i};
 const DQ_AGGWORD={count:/\bcount\b|how many|cu[aá]nt[oa]s|n[uú]mero de/i,count_col:/\bcount\s*\(/i,count_distinct:/\bdistinct\b|distint[oa]s|different/i,sum:/\bsum\b|\btotal\b|\bsuma\b|add(s|ed)? up|sumar/i};
 /* applies a question's data and calc to its normalized form o; sets o.bad to the list of problems, if any */

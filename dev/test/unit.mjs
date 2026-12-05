@@ -15,7 +15,7 @@ const ctx = vm.createContext({console, Intl, structuredClone, localStorage: {get
 for (const f of ['i18n', 'util', 'visuals', 'practice', 'dataq', 'cards'])
   vm.runInContext(readFileSync(new URL(`js/${f}.js`, root), 'utf8'), ctx, {filename: f + '.js'});
 const g = code => vm.runInContext(code, ctx);
-const {normData, dqEval, normQ, normCard, cardBad, dropBad, optNum, claimIssues, parseNum} = g('({normData,dqEval,normQ,normCard,cardBad,dropBad,optNum,claimIssues,parseNum})');
+const {normData, dqEval, normQ, normCard, cardBad, dropBad, optNum, claimIssues, parseNum, gradeData, dqClamp, ansNums} = g('({normData,dqEval,normQ,normCard,cardBad,dropBad,optNum,claimIssues,parseNum,gradeData,dqClamp,ansNums})');
 
 /* the reference case of the sample lesson */
 const PO = {tables: [
@@ -106,6 +106,37 @@ test('traps: a known wrong value maps to a targeted hint; a trap equal to the an
     {calc: {agg: 'sum', col: 'line_amount', from: 'po_lines', where: [{col: 'po_id', eq: 100}, {col: 'line_no', eq: 1}]}, label: 'the line amount', hint: 'How many joined rows carry it?'},
     {calc: {agg: 'sum', col: 'line_amount', from: J('inner'), where: [{col: 'po_id', eq: 100}, {col: 'line_no', eq: 1}]}, hint: 'x'}]}));
   assert.equal(q.traps.length, 1); assert.equal(q.traps[0].v, 500);
+});
+
+/* reported by a tester: with a fake model, "3 filas" was accepted when the rows gave 2 */
+const q2 = extra => normQ({prompt: 'After an INNER JOIN of po_lines and receipts on po_id and line_no, how many rows does COUNT(*) return for po_id 100 and line_no 1?',
+  kind: 'open', answer: 'Each receipt makes one row, so {answer}.', data: PO, calc: {agg: 'count', from: J('inner'), where: [{col: 'po_id', eq: 100}, {col: 'line_no', eq: 1}]}, ...extra});
+const MODEL_SAYS_YES = {verdict: 'correct', affirm: 'Right!', diagnosis: '', hint: ''};
+
+test('the computed count has the last word over the model verdict', () => {
+  const q = q2();
+  assert.equal(q.bad, undefined, String(q.bad)); assert.equal(q.num, 2);
+  for (const a of ['3 filas', '3 rows', 'tres filas', 'three', 'I think 3 because each receipt repeats the line']) {
+    assert.equal(gradeData(q, a)?.verdict === 'correct', false, a);
+    assert.equal(dqClamp(q, a, MODEL_SAYS_YES).verdict, 'wrong', a);
+  }
+  for (const a of ['2', '2 filas', 'dos filas', 'two rows', 'PO 100 line 1 gives 2 rows']) assert.notEqual(dqClamp(q, a, MODEL_SAYS_YES).verdict, 'wrong', a);
+  assert.equal(gradeData(q, '2 filas').verdict, 'correct', 'a single right number is graded without the model');
+  assert.equal(dqClamp(q, 'one row per receipt', MODEL_SAYS_YES).verdict, 'partial', 'reasoning with no number is not full credit');
+  assert.doesNotMatch(dqClamp(q, '3', MODEL_SAYS_YES).hint, /\b2\b/, 'the correction does not give the answer away');
+});
+
+test('a wrong option in a checked choice question is never marked correct by the model', () => {
+  const q = q2({kind: 'choice', options: ['1', '2', '3'], correct: 1});
+  assert.equal(q.bad, undefined, String(q.bad));
+  assert.equal(dqClamp(q, 2, MODEL_SAYS_YES).verdict, 'wrong');
+  assert.equal(gradeData(q, 1).verdict, 'correct');
+});
+
+test('numbers are read from free answers', () => {
+  assert.deepEqual([...ansNums('3 filas')], [3]); assert.deepEqual([...ansNums('tres filas')], [3]);
+  assert.deepEqual([...ansNums('una fila por cada recibo')], []); assert.deepEqual([...ansNums('una fila')], [1]);
+  assert.deepEqual([...ansNums('$1,000 in total')], [1000]); assert.deepEqual([...ansNums('no sé')], []);
 });
 
 /* the defect seen in testing: a table shows PO 100 on two rows; the question claims three, and offers one or three */

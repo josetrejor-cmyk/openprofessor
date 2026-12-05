@@ -182,6 +182,26 @@ await scenario('model-backed lesson (fake model in the page): diagnostic, checke
   assert.equal(await p.eval(`__openprofessor.S.st.i1.s`), 'friction');
 });
 
+await scenario('a grader that says "correct" cannot accept a number the rows do not give', async p => {
+  await p.eval(`(async()=>{await import('./dev/mock-model.js');const s=__openprofessor.LLM.sample;__openprofessor.LLM.sample=(pr,o)=>pr.includes("Evaluate a learner's answer")?Promise.resolve({text:JSON.stringify({verdict:'correct',affirm:'Exactly right!',diagnosis:'',hint:''}),modelApplied:'mock'}):s(pr,o);renderHome();return true})()`);
+  await fill(p, '#goal', 'SQL join totals'); await click(p, '#startB');
+  await wait(p, `!!document.querySelector('[data-dg]')`, 30000);
+  await click(p, '[data-dg="1"]'); await p.sleep(100); await click(p, '[data-dr="1"]'); await p.sleep(100); await pri(p);
+  for (let i = 0; i < 6 && !(await p.eval(`!!document.querySelector('[data-pick]')`)); i++) {
+    if (await p.eval(`!!document.querySelector('[data-tap]')`)) { await click(p, '[data-tap="0"]'); await p.sleep(80); }
+    await pri(p);
+  }
+  await click(p, '[data-pick="1"]'); await pri(p);
+  await wait(p, `/Now try it on a case/.test(document.querySelector('#app').innerText)`);
+  await pri(p);
+  await fill(p, '#ans', '240 filas'); await pri(p);
+  await wait(p, `/doesn't match what these rows give|Exactly right|Could not continue/.test(document.querySelector('#app').innerText)`, 30000);
+  const t = await text(p);
+  assert.doesNotMatch(t, /Exactly right/, 'the model verdict did not win');
+  assert.match(t, /doesn't match what these rows give/);
+  assert.doesNotMatch(t, /\$?360/, 'the correction does not reveal the answer');
+});
+
 await scenario('the reproduced contradiction never reaches the learner as a scored question', async p => {
   await p.eval(`(async()=>{await import('./dev/mock-model.js');const s=__openprofessor.LLM.sample;window.__n=0;window.__lessons=[];__openprofessor.LLM.sample=(pr,o)=>{if(pr.includes('Create ONE card'))window.__lessons.push(pr);return s(pr,o)};renderHome();return true})()`);
   await fill(p, '#goal', 'BUGDEMO grain'); await click(p, '#startB');

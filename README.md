@@ -107,7 +107,7 @@ The scripts share one global scope on purpose, so there is nothing to build. Loa
 
 | Exercise | How it is graded | Checked before you see it |
 |---|---|---|
-| Table questions with `data` and `calc` (counts and sums over one table or one inner/left join) | The app computes the answer; a number is graded in the page, with targeted hints for known wrong values | Tables, keys, columns, join keys, filters and aggregation exist and are stated in the question; facts in the text come from the rows; exactly one option equals the result; the explanation states it |
+| Table questions with `data` and `calc` (counts and sums over one table or one inner/left join) | The app computes the answer and has the last word: a number is graded in the page, with targeted hints for known wrong values. When the model writes the feedback, it can never accept a number other than the computed one ("3 rows" when the rows give 2 is wrong), and an answer with no number gets at most partial credit | Tables, keys, columns, join keys, filters and aggregation exist and are stated in the question; facts in the text come from the rows; exactly one option equals the result; the explanation states it |
 | Other questions next to a displayed table | The model grades the reasoning | Sentences like "PO 100 has three items", and "how many" options, are compared with the rows shown on the same card. This is a narrow check: it cannot certify other prose |
 | Questions with figures | The model grades | Each figure's arithmetic is recomputed |
 | Guided practice steps | In the page | Each numeric step's arithmetic is recomputed; a first miss gets a hint |

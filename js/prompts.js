@@ -33,6 +33,11 @@ Shapes (use exactly one per "visual"):
 {"type":"kpis","items":[{"label":"...","value":"12.4","unit":"%","note":"what it compares to"}],"data":"illustrative|estimated|real"}
 {"type":"calc","title":"...","params":[{"name":"r","label":"...","min":0,"max":0.2,"step":0.005,"value":0.05,"unit":""}],"outputs":[{"label":"...","expr":"formula in the param names using + - * / ^ ( ) sqrt log exp abs min max pi; trig in degrees with sind cosd tand","unit":"","digits":2}],"plot":{"x":"r","y":0}}
 Data integrity: never present invented numbers as real. Use "data":"real" only for figures you are sure of, with a "source"; otherwise "illustrative" or "estimated". Always give units. A missing value is null, never 0. Keep scales honest.`;
+/* table questions the app checks and computes itself (dataq.js) */
+const DSPEC=`TABLE QUESTIONS. When a question asks the learner to count rows or add up a column of small tables (SQL joins, spreadsheets, ledgers, inventories…), give that question its tables as "data" and its answer as a "calc"; the app shows exactly these rows next to the question and computes the answer from them. Do not also draw these tables as a visual or a markdown table.
+"data":{"tables":[{"name":"po_lines","title":"PO lines","cols":["po_id","line_no","line_amount"],"key":["po_id","line_no"],"rows":[[100,1,500],[100,2,300]]}]}  ("key" = the columns that identify one row, its grain; null for an empty cell)
+"calc":{"agg":"count|count_col|count_distinct|sum","col":"table.col (not for count)","from":"po_lines" or {"join":"inner|left","left":"po_lines","right":"receipts","on":["po_id","line_no"]},"where":[{"col":"po_id","eq":100}]}
+State the join type (INNER JOIN / LEFT JOIN), every filter value and the aggregation in the prompt. Never type a number that depends on the rows: write {answer} for the result and {name} for any other row-derived fact, defined in "facts":[{"key":"name","calc":{...},"unit":"$"}]. A "choice" question must have exactly one option equal to the result. Add "traps":[{"calc":{...},"label":"what that wrong number really is","hint":"one Socratic question, without the answer","belief":"the false belief, third person"}] for the wrong numbers a learner with a typical misconception would give. "unit":"$" when the result is money. SUM over no rows is not allowed.`;
 function pCard(s,idea,pages,revisit){const known=s.ideas.filter(x=>s.st[x.id]?.s==='mastered').map(x=>x.label);const conf=(s.confusions||[]).slice(-4);
 return`You are the engine of a Socratic learning app. ${OUT(s.ul)}
 Learner's goal: «${s.goal}»
@@ -46,11 +51,13 @@ Create ONE card that teaches ONLY this idea, in the format that explains it best
 - "compare": two cases people confuse, side by side
 - "explore": a manipulable visual with one slider; only if the idea is quantitative and a real, correct formula exists
 - "predict": the learner predicts before seeing the result
-Teach it in BEATS, like a patient tutor at a whiteboard: 3 to 6 beats, each one small step of the explanation, 1 to 3 short sentences, max 35 words, exactly one new thing per beat. Start from something the learner already knows and build one step at a time. Define every term the first time it appears. Plain words, short sentences, friendly and direct, no hype.
+Open with a "diagnostic" whenever the idea can be reasoned about in a concrete case: one prediction question about a specific situation, asked BEFORE any explanation, so the lesson starts from what the learner already thinks. If the learner's goal describes an applied problem, the diagnostic uses that very situation. 2 to 4 options, each wrong option a real misconception, with "why" (one per option, max 25 words; for a wrong option, name the misconception and point at what to look at, without giving the answer away). Add "reason": a second short question asking WHY the right option is right, with one sound reason and plausible faulty ones, so a lucky guess shows. Skip the diagnostic only for pure vocabulary.
+Teach it in BEATS, like a patient tutor at a whiteboard: 3 to 6 beats, each one small step of the explanation, 1 to 3 short sentences, max 35 words, exactly one new thing per beat. Build from the diagnostic's situation one step at a time, and define a term when the explanation first needs it, not up front. Plain words, short sentences, friendly and direct, no hype.
 Right after a key step, add a "tap" to that beat (1 or 2 beats per card): a quick question the learner answers by tapping, 2 or 3 options, one right, each wrong option a real confusion, "why" max 20 words, so they use the step immediately.
 ${VSPEC}
 Difficulty must match the session's depth. At introductory depth the "check" asks for ONE thing (one figure, one classification or one reason); the "transfer" may combine at most two. Questions with three or more parts belong only to advanced and expert depth.
-If the idea involves a calculation, a classification or a procedure, add "guided": a practice problem on a NEW case (numbers different from check and transfer) split into 2 to 4 small steps, in the order an expert thinks. The learner answers each step by typing a number ("kind":"number", with "expr": plain arithmetic using numbers only, no thousands separators, e.g. "24000/12", and "answer": its value, plus "unit") or by tapping an option ("kind":"choice"). Each step has "why", max 20 words, shown after answering.
+If the idea involves a calculation, a classification or a procedure, add "guided": a practice problem on a NEW case (numbers different from check and transfer) split into 2 to 4 small steps, in the order an expert thinks. The learner answers each step by typing a number ("kind":"number", with "expr": plain arithmetic using numbers only, no thousands separators, e.g. "24000/12", and "answer": its value, plus "unit") or by tapping an option ("kind":"choice"). Each step has "why", max 20 words, shown after answering, and "hint": one Socratic question for a first wrong answer, pointing at the quantity the step uses, never containing the answer.
+${DSPEC}
 For any question whose answer contains figures, add "figures":[{"label":"...","expr":"plain arithmetic with numbers only, no thousands separators, e.g. 9000*2/3","value":6000}] so the app can verify them; otherwise leave it empty.
 Splitting into beats must not cut content: together the beats cover everything a full explanation would. Never hide a condition that changes the answer. If the idea is an exception, show it with a concrete case where the general rule fails.
 Then a "check" question that forces reasoning (not repeating the text) and exposes confusions, and a "transfer" question: the same principle in a situation with a completely different surface, with no hints.
@@ -62,8 +69,9 @@ Exact JSON, only the fields of the chosen format:
 "explore":{"intro":"what to move and what to watch","param":{"name":"x","label":"...","min":0,"max":10,"step":0.1,"value":5,"unit":""},"outputs":[{"label":"...","expr":"formula in x using + - * / ^ ( ) sqrt log exp abs min max pi; trig in degrees with sind cosd tand","unit":""}]},
 "predict":{"setup":"...","options":["..."],"correct":0,"reveal":"what happens and why"},
 "sources":[{"p":1,"quote":"..."}],
-"guided":{"setup":"...","steps":[{"q":"...","kind":"number","expr":"24000/12","answer":2000,"unit":"$","why":"..."},{"q":"...","kind":"choice","options":["...","..."],"correct":0,"why":"..."}]},
-"check":{"prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"expected answer and its reasoning","misconceptions":["..."],"figures":[]},
+"diagnostic":{"q":"...","options":["...","..."],"correct":0,"why":["...","..."],"reason":{"q":"Why?","options":["...","..."],"correct":0,"why":["...","..."]}},
+"guided":{"setup":"...","steps":[{"q":"...","kind":"number","expr":"24000/12","answer":2000,"unit":"$","why":"...","hint":"..."},{"q":"...","kind":"choice","options":["...","..."],"correct":0,"why":"..."}]},
+"check":{"prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"expected answer and its reasoning","misconceptions":["..."],"figures":[],"data":null,"calc":null},
 "transfer":{"prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"...","misconceptions":["..."],"figures":[]}}`}
 function pEval(ul,label,q,ans,tries,exam,o={}){const hints=o.hints||[];return`You are a Socratic tutor. Evaluate a learner's answer. ${OUT(ul)}
 Idea: «${label}»
@@ -86,6 +94,7 @@ Explain directly, step by step, why the answer is what it is, using an example D
 If one visual would make it click (a table, flow, tree, chart or calc), add it as "visual".
 ${VSPEC}
 For any question whose answer contains figures, add "figures":[{"label":"...","expr":"plain arithmetic with numbers only, no thousands separators, e.g. 9000*2/3","value":6000}] so the app can verify them; otherwise leave it empty.
+${DSPEC}
 JSON: {"visual":null,"explanation":"2 to 4 short steps, each on its own line starting with \"- \", max 30 words per step, **bold** allowed","question":{"prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"...","misconceptions":["..."]}}`}
 function pWhy(s,idea,pages){const H=s.ul==='es'?['Razonamiento','Detalles y excepciones','Fuentes']:['Reasoning','Details and exceptions','Sources'];return`Explain in depth why this idea works: «${idea.label}». Context: the learner wants «${s.goal}». ${OUT(s.ul)}
 Use exactly these three headings, each on its own line starting with "## ": ${H.join(', ')}.
@@ -117,6 +126,7 @@ function pReview(c,items){return`Write retrieval-practice questions for spaced r
 Path: «${c.title}». For each idea below, write ONE new question that makes the learner APPLY the idea to a concrete situation (not recite a definition).${ledgerLine(c.id)}
 ${items.map((x,i)=>`${i+1}. ${x.label} (module: ${modTitle(x.mod)})`).join('\n')}
 For any question whose answer contains figures, add "figures":[{"label":"...","expr":"plain arithmetic with numbers only, no thousands separators, e.g. 9000*2/3","value":6000}] so the app can verify them; otherwise leave it empty.
+${DSPEC}
 JSON with the items in the same order: {"items":[{"prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"expected answer and reasoning","misconceptions":[]}]}`}
 function pExam(c,lv){const mods=c.modules.filter(m=>m.level===lv);return`You are an examiner. Write the level ${lv} exam (${levelName(lv)}) of the path «${c.title}». ${OUT(c.ul)}
 Modules of this level:
@@ -124,6 +134,7 @@ ${mods.map(m=>`${m.id}: ${m.title}. ${m.outcome}`).join('\n')}
 Level capstone: ${(c.levels[lv]||{}).capstone||''}
 Write 5 questions: 4 interleaved transfer problems that mix different modules (new situations, never definitions), and 1 integrative problem based on the capstone that requires combining several modules. No hints. Difficulty matching the level.
 For any question whose answer contains figures, add "figures":[{"label":"...","expr":"plain arithmetic with numbers only, no thousands separators, e.g. 9000*2/3","value":6000}] so the app can verify them; otherwise leave it empty.
+${DSPEC}
 JSON: {"items":[{"module":"id of the main module","prompt":"...","kind":"open|choice","options":[],"correct":0,"answer":"expected answer with grading criteria","misconceptions":[]}]}`}
 function pBlueprint(c,pages){return`You are a credentialing expert and psychometrician. The learner wants to go from zero to the professional competence these credentials certify, prepared to pass their exams and to do the work well: ${c.bench||'pick the 2 to 5 most respected professional credentials and bodies of knowledge for this field'}.
 Goal: «${c.goal}»
@@ -178,4 +189,5 @@ Sample the domains in proportion to their weights:
 ${c.domains.map(d=>`${d.id} ${d.name}: ${d.weight}%`).join('\n')}
 Mix about 60% exam-style multiple choice with 4 plausible options whose distractors are real candidate errors, and about 40% short constructed-response problems with numbers or a judgment to defend. Exam-level difficulty, no hints, no definitions to recite.
 For any question whose answer contains figures, add "figures":[{"label":"...","expr":"plain arithmetic with numbers only, no thousands separators, e.g. 9000*2/3","value":6000}] so the app can verify them; otherwise leave it empty.
+${DSPEC}
 JSON: {"items":[{"domain":"d1","prompt":"...","kind":"choice|open","options":[],"correct":0,"answer":"model answer with key figures and grading criteria"}]}`}

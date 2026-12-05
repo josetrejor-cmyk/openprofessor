@@ -19,7 +19,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 $('#homeB').onclick=goHome;
 /* the off-canvas library: unreachable by Tab while closed on small screens, and the menu button reports its state */
 {const rail=$('#rail'),mb=$('#menuB'),mq=matchMedia('(min-width:1024px)');mb.setAttribute('aria-controls','rail');
-const sync=()=>{const open=document.body.classList.contains('rail-open');rail.inert=!mq.matches&&!open;mb.setAttribute('aria-expanded',String(open));if(open&&!mq.matches&&!rail.contains(document.activeElement))setTimeout(()=>{if(document.body.classList.contains('rail-open')&&!rail.contains(document.activeElement))$('#newB').focus({preventScroll:true})},30)};
+const sync=()=>{const open=document.body.classList.contains('rail-open');const off=!mq.matches||document.body.classList.contains('lib-none');rail.inert=off&&!open;mb.setAttribute('aria-expanded',String(open));if(open&&off&&!rail.contains(document.activeElement))setTimeout(()=>{if(document.body.classList.contains('rail-open')&&!rail.contains(document.activeElement))$('#newB').focus({preventScroll:true})},30)};
 new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});mq.addEventListener('change',sync);sync()}
 $('#mapB').onclick=()=>openSheet({k:'map'});
 shade.onclick=()=>closeSheet();document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(UI||(S&&S.sheet))closeSheet();document.body.classList.remove('rail-open')}});

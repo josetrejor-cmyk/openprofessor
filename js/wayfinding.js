@@ -8,7 +8,7 @@ function renderCtx(){const t=T();const cr=[];let p=0,show=false;
  else if(view==='session'&&S){
   if(S.courseId&&C)cr.push([plain(C.title||t.path),()=>{flush();const id=S.courseId;S=null;openCourse(id)}]);
   const i=S.cur&&S.ideas&&S.ideas.find(x=>x.id===S.cur.id);
-  cr.push([plain(S.done?t.sessDone:(S.cards&&S.cur&&S.cards[S.cur.id]&&S.cards[S.cur.id].title)||(i&&i.label)||S.title||''),null]);
+  cr.push([plain(S.done?t.sessDone:(S.cards&&S.cur&&S.cards[S.cur.id]&&!(S.cur.phase==='learn'&&diagOn(S.cur,S.cards[S.cur.id]))&&S.cards[S.cur.id].title)||(i&&i.label)||S.title||''),null]);
   p=S.done?100:(S.ideas&&S.ideas.length?Math.round(100*(S.pos||0)/S.ideas.length):0);show=true}
  const key=view+'|'+(S&&S.id)+'|'+(S&&S.cur&&S.cur.id)+'|'+(S&&S.cur&&S.cur.phase)+'|'+(C&&C.id)+'|'+(C&&C.run?1:0)+'|'+(S&&S.done?1:0)+'|'+LANG;
  const html=cr.length?cr.map((c,k)=>c[1]?`<button class="cb" type="button" data-c="${k}">${esc(c[0])}</button>${CHEV}`:`<span class="cur" aria-current="page" title="${esc(c[0])}">${esc(c[0])}</span>`).join(''):'';

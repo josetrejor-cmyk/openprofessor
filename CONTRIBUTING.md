@@ -44,7 +44,8 @@ The scripts share one global scope on purpose and load in the order listed in `i
 
 1. Open the app and click through what you changed with the fake model.
 2. Check the browser console has no errors.
-3. Keep the pull request about one thing, and say how you tested it.
+3. Run the tests: `node --test dev/test/unit.mjs`, and with the folder served, `node dev/test/e2e.mjs` (see the README, *Tests*).
+4. Keep the pull request about one thing, and say how you tested it.
 
 For anything large (a new feature, a new provider, a change to how learning is scored), please open an issue first so we can agree on the approach.
 
